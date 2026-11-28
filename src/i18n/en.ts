@@ -1,4 +1,5 @@
 import { playerAvailabilityEn } from './player-availability';
+import { playerStatusEn } from './player-status';
 import { sponsorshipsEn } from './sponsorships';
 import { financesEn } from './finances';
 import { matchReportEn } from './match-report';
@@ -6,6 +7,7 @@ import { Translations } from './types';
 import { trainingEn } from './training';
 
 export const en: Translations = {
+  ...playerStatusEn,
   ...sponsorshipsEn,
   ...financesEn,
   ...playerAvailabilityEn,

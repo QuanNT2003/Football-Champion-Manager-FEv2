@@ -32,6 +32,8 @@ overrides['../i18n'] = overrides['../../i18n'] = i18n;
 overrides['../services/players.service'] = { playersApi: {} };
 const { PlayerAvailabilityBadges } = load(root + '/components/common/PlayerAvailabilityBadges.tsx');
 const { PlayerAvailabilityPanel } = load(root + '/components/player/PlayerAvailabilityPanel.tsx');
+const { PlayerStatusTab } = load(root + '/components/player/PlayerStatusTab.tsx');
+const { PlayerDetailModal } = load(root + '/components/player/PlayerDetailModal.tsx');
 const { SquadView } = load(root + '/components/SquadView.tsx');
 const { hasPlayerRestrictions } = load(root + '/utils/playerAvailability.ts');
 const player = {
@@ -48,6 +50,43 @@ const render = (p = player, compact = false) => renderToStaticMarkup(React.creat
 
 
 const panel = (p = player, detail = null, loading = false) => renderToStaticMarkup(React.createElement(PlayerAvailabilityPanel, { player: p, detail, loading }));
+const statusTab = detail => renderToStaticMarkup(React.createElement(PlayerStatusTab, { detail }));
+
+test('status tab renders real scores, including zero, and does not invent missing values', () => {
+  language = 'vi';
+  const html = statusTab({ id: '1', is_own_club: true, status: { fitness: 0, condition: 88, fatigue: 95, form: 74, morale: 90 } });
+  for (const label of ['Thể lực', 'Thể trạng', 'Độ mệt mỏi', 'Phong độ', 'Tinh thần', 'Độ sắc bén', 'Mức hài lòng']) assert.ok(html.includes(label));
+  assert.match(html, /value="0"/);
+  assert.match(html, /value="95"/);
+  assert.ok(html.includes('Mệt mỏi cao'));
+  assert.equal((html.match(/Chưa có dữ liệu/g) || []).length, 2);
+  assert.equal((html.match(/<meter /g) || []).length, 5);
+  assert.ok(statusTab({ is_own_club: true, status: { fatigue: 0 } }).includes('Ít mệt mỏi'));
+});
+
+test('status data stays hidden without owner permission', () => {
+  for (const detail of [null, {}, { is_own_club: false }, { is_own_club: true, can_view_confidential: false }]) {
+    assert.equal(statusTab(detail), '');
+  }
+});
+
+test('status tab localizes national duty and all metric labels in English', () => {
+  language = 'en';
+  const html = statusTab({ is_own_club: true, status: { is_on_national_duty: true, fitness: 100 } });
+  for (const text of ['Fitness', 'Condition', 'Form', 'Morale', 'Fatigue', 'Match sharpness', 'Happiness', 'Away on international duty.', 'No data available']) assert.ok(html.includes(text));
+  assert.ok(!html.includes('player_status.'));
+  language = 'vi';
+});
+
+test('modal only offers the status tab for the current club roster', () => {
+  language = 'vi';
+  const modal = clubId => renderToStaticMarkup(React.createElement(PlayerDetailModal, {
+    player: { ...player, club_id: '5' }, currentClubId: clubId, initialTab: 'status', onClose() {},
+  }));
+  assert.match(modal('5'), /pm-tab-btn active[^]*?Trạng thái/);
+  assert.ok(!modal('999').includes('Trạng thái'));
+  assert.ok(!modal(undefined).includes('Trạng thái'));
+});
 
 const yellowWarning = (count = 2, applies = true, competition = 'Giải A') => ({
   ...player, status: { is_injured: false, is_suspended: false, suspensions: [],

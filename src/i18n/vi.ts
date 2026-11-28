@@ -1,4 +1,5 @@
 import { playerAvailabilityVi } from './player-availability';
+import { playerStatusVi } from './player-status';
 import { sponsorshipsVi } from './sponsorships';
 import { financesVi } from './finances';
 import { matchReportVi } from './match-report';
@@ -6,6 +7,7 @@ import { Translations } from './types';
 import { trainingVi } from './training';
 
 export const vi: Translations = {
+  ...playerStatusVi,
   ...sponsorshipsVi,
   ...financesVi,
   ...playerAvailabilityVi,

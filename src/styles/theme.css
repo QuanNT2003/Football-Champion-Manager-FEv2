@@ -21,22 +21,22 @@
   --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --font-game: var(--font-display);
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --game-bg: #0c110f;
-  --game-rail: #111815;
-  --game-surface: #141d18;
-  --game-raised: #1b2720;
-  --game-hover: #26382b;
-  --game-input: #101813;
-  --game-line: #2a392f;
-  --game-line-strong: #465a4b;
-  --game-line-active: #6d8972;
+  --game-bg: #17201b;
+  --game-rail: #1d2922;
+  --game-surface: #243229;
+  --game-raised: #2c3d32;
+  --game-hover: #354b3b;
+  --game-input: #1b281f;
+  --game-line: #3b5041;
+  --game-line-strong: #556e5b;
+  --game-line-active: #7c9981;
   --game-ink: #eff7f1;
   --game-text: #d1dfd5;
-  --game-muted: #a1b2a7;
-  --game-dim: #899f90;
+  --game-muted: #afc0b4;
+  --game-dim: #9aafa1;
   --game-accent: #beff55;
   --game-accent-hover: #d2ff88;
-  --game-accent-soft: #253924;
+  --game-accent-soft: #30492f;
   --game-green-line: #426844;
   --game-green-strong: #285b35;
   --game-green-deep: #1d442b;
@@ -71,7 +71,7 @@
   --game-pink-strong: #6c3457;
   --game-on-color: #f8fff8;
   --game-on-accent: #0c110f;
-  --game-scrim: rgb(4 10 7 / 74%);
+  --game-scrim: rgb(4 10 7 / 66%);
   --game-stadium-art: url('/assets/images/stadium-night.jpg');
   color-scheme: dark;
 }
@@ -90,7 +90,7 @@ body {
 }
 
 ::-webkit-scrollbar-track { background: var(--game-bg); }
-::-webkit-scrollbar-thumb { background: #46574b; }
+::-webkit-scrollbar-thumb { background: var(--game-line-strong); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

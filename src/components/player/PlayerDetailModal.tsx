@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n';
 import { PlayerSkillsTab } from './PlayerSkillsTab';
 import { PlayerMatchesTab } from './PlayerMatchesTab';
 import { PlayerStatsTab } from './PlayerStatsTab';
+import { PlayerStatusTab } from './PlayerStatusTab';
 import { PlayerTransfersTab } from './PlayerTransfersTab';
 import { PlayerInjuriesTab } from './PlayerInjuriesTab';
 import { PlayerOfferTab } from './PlayerOfferTab';
@@ -42,7 +43,7 @@ export interface Props {
   playersList?: Player[];
   currentClubId?: string;
   cashBalance?: number;
-  initialTab?: 'skills' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract';
+  initialTab?: 'skills' | 'status' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract';
   onClose: () => void;
   onSelectPlayer?: (player: Player) => void;
   onPlayerUpdated?: () => void;
@@ -62,8 +63,11 @@ export const PlayerDetailModal: React.FC<Props> = ({
   onOfferSuccess,
 }) => {
   const { t } = useTranslation();
-  const [detail, setDetail] = useState<PlayerDetailData | null>(null);
+  const [loadedDetail, setDetail] = useState<PlayerDetailData | null>(null);
+  // Discard the previous player's profile immediately while navigating the modal.
+  const detail = loadedDetail && String(loadedDetail.id) === String(player.id) ? loadedDetail : null;
   const [loading, setLoading] = useState<boolean>(true);
+  const [profileError, setProfileError] = useState(false);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [isMovingSquad, setIsMovingSquad] = useState<boolean>(false);
 
@@ -125,7 +129,10 @@ export const PlayerDetailModal: React.FC<Props> = ({
   // Chỉ hiển thị tab Offer khi: Cầu thủ KHÔNG thuộc CLB của mình VÀ đang trong diện chuyển nhượng
   const isEligibleForOffer = !isOwnClub && (isTransferListed || isLoanListed || isFreeAgent);
 
-  const [activeTab, setActiveTab] = useState<'skills' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract'>(() => {
+  const [activeTab, setActiveTab] = useState<NonNullable<Props['initialTab']>>(() => {
+    if (initialTab === 'status') {
+      return isOwnClub ? 'status' : 'skills';
+    }
     if (initialTab === 'offer') {
       return isEligibleForOffer ? 'offer' : 'skills';
     }
@@ -146,7 +153,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
         setActiveTab('skills');
       }
     } else if (initialTab) {
-      if (initialTab === 'contract' && !isOwnClub) {
+      if (initialTab === 'status' && !isOwnClub) {
+        setActiveTab('skills');
+      } else if (initialTab === 'contract' && !isOwnClub) {
         setActiveTab('skills');
       } else if (initialTab === 'injuries' && !isOwnClub) {
         setActiveTab('skills');
@@ -157,6 +166,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
   }, [initialTab, isEligibleForOffer, isOwnClub]);
 
   useEffect(() => {
+    if (activeTab === 'status' && !isOwnClub) {
+      setActiveTab('skills');
+    }
     if (activeTab === 'offer' && !isEligibleForOffer) {
       setActiveTab('skills');
     }
@@ -353,10 +365,12 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const fetchPlayerDetail = async (id: string) => {
     try {
       setLoading(true);
+      setProfileError(false);
       const data: any = await playersApi.getPlayerById(id, currentClubId ? String(currentClubId) : undefined);
       setDetail(data);
     } catch (err) {
       console.error('Failed to load player detail:', err);
+      setProfileError(true);
     } finally {
       setLoading(false);
     }
@@ -399,6 +413,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+    setDetail(null);
+    setProfileError(false);
     playersApi
       .getPlayerById(player.id, currentClubId ? String(currentClubId) : undefined)
       .then((data: any) => {
@@ -410,6 +426,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
       .catch((err) => {
         console.error('Failed to load player detail:', err);
         if (isMounted) {
+          setProfileError(true);
           setLoading(false);
         }
       });
@@ -787,7 +804,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
           {/* RIGHT COLUMN: TABS & CONTENT */}
           <div className="pm-right-col">
             <PlayerAvailabilityPanel player={player} detail={detail} loading={loading} />
-            {/* 5 Tabs Navigation Header */}
+            {/* Tabs Navigation Header */}
             <div className="pm-tabs-bar">
               <button
                 className={`pm-tab-btn ${activeTab === 'skills' ? 'active' : ''}`}
@@ -796,6 +813,15 @@ export const PlayerDetailModal: React.FC<Props> = ({
                 <Star size={15} />
                 <span>{t('player.tab_skills')}</span>
               </button>
+              {isOwnClub && (
+                <button
+                  className={`pm-tab-btn ${activeTab === 'status' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('status')}
+                >
+                  <HeartPulse size={15} />
+                  <span>{t('player.tab_status')}</span>
+                </button>
+              )}
               <button
                 className={`pm-tab-btn ${activeTab === 'matches' ? 'active' : ''}`}
                 onClick={() => setActiveTab('matches')}
@@ -849,11 +875,13 @@ export const PlayerDetailModal: React.FC<Props> = ({
 
             {/* Tab Content Body */}
             <div className="pm-tab-content">
-              {loading ? (
+              {loading || (!detail && !profileError) ? (
                 <div className="pm-loading-state">
                   <div className="pm-spinner" />
                   <span>{t('player_modal.loading_profile', 'Đang tải hồ sơ cầu thủ...')}</span>
                 </div>
+              ) : profileError ? (
+                <p role="alert">{t('player_status.load_error')}</p>
               ) : (
                 <>
                   {/* TAB 1: SKILLS */}
@@ -862,6 +890,10 @@ export const PlayerDetailModal: React.FC<Props> = ({
                       detail={detail}
                       pPosCode={pPosCode}
                     />
+                  )}
+
+                  {isOwnClub && activeTab === 'status' && (
+                    <PlayerStatusTab detail={detail} />
                   )}
 
                   {/* TAB 2: MATCHES THIS SEASON */}

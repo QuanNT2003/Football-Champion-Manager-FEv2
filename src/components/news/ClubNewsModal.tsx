@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ClubNews } from '../../types';
 import { getFacepackUrl } from '../../utils/formatters';
+import { clubNewsCategory } from '../../utils/clubNewsCategory';
 import {
   X,
   ChevronLeft,
@@ -67,14 +68,15 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
   };
 
   const lowerTitle = (currentNews?.title || '').toLowerCase();
-  const isLoan = lowerTitle.includes('mượn') || lowerTitle.includes('loan');
-  const isTransfer =
+  const category = clubNewsCategory(currentNews?.news_type, language);
+  const isLoan = !category && (lowerTitle.includes('mượn') || lowerTitle.includes('loan'));
+  const isTransfer = !category && (
     currentNews?.news_type === 'TRANSFER' ||
     lowerTitle.includes('chuyển nhượng') ||
     lowerTitle.includes('transfer') ||
     lowerTitle.includes('chiêu mộ') ||
     lowerTitle.includes('sign') ||
-    lowerTitle.includes('tân binh');
+    lowerTitle.includes('tân binh'));
 
   const modalNode = (
     <div className="player-modal-overlay" onClick={onClose}>
@@ -124,7 +126,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                   gap: '4px',
                 }}
               >
-                {isLoan
+                {category ? `${category.icon} ${category.label}` : isLoan
                   ? t('club_news.badge_loan', '🤝 Cho Mượn')
                   : isTransfer
                   ? t('club_news.badge_transfer', '🔄 Chuyển Nhượng')
@@ -165,18 +167,18 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                 />
               ) : (
                 <div className="pm-avatar-placeholder" style={{ fontSize: '38px' }}>
-                  {isLoan ? '🤝' : isTransfer ? '⚽' : '📰'}
+                  {category?.icon || (isLoan ? '🤝' : isTransfer ? '⚽' : '📰')}
                 </div>
               )}
             </div>
             {/* Jersey / Category Badge */}
             <div className="pm-jersey-badge" title={t('club_news.category_tooltip', 'Tin câu lạc bộ')}>
               <span className="pm-jersey-num">
-                {isLoan
+                {category?.abbr || (isLoan
                   ? t('club_news.abbr_loan', 'M')
                   : isTransfer
                   ? t('club_news.abbr_transfer', 'CN')
-                  : t('club_news.abbr_contract', 'HĐ')}
+                  : t('club_news.abbr_contract', 'HĐ'))}
               </span>
             </div>
           </div>
@@ -186,13 +188,13 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
             <div className="pm-info-row">
               <span className="pm-label">{t('club_news.col_category', 'Chuyên mục:')}</span>
               <span className="pm-value pm-val-bold" style={{ color: 'var(--game-accent)' }}>
-                {currentNews
+                {category?.label || (currentNews
                   ? isLoan
                     ? t('club_news.category_loan', 'Hợp đồng cho mượn cầu thủ')
                     : isTransfer
                     ? t('club_news.category_transfer', 'Thương vụ chuyển nhượng')
                     : t('club_news.category_contract', 'Thông báo hợp đồng')
-                  : t('club_news.category_general', 'Tin tức & Thông báo')}
+                  : t('club_news.category_general', 'Tin tức & Thông báo'))}
               </span>
             </div>
             <div className="pm-info-row">
@@ -342,14 +344,15 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                 <tbody>
                   {newsList.map((item, idx) => {
                     const itemLower = (item.title || '').toLowerCase();
-                    const isItemLoan = itemLower.includes('mượn') || itemLower.includes('loan');
-                    const isItemTransfer =
+                    const itemCategory = clubNewsCategory(item.news_type, language);
+                    const isItemLoan = !itemCategory && (itemLower.includes('mượn') || itemLower.includes('loan'));
+                    const isItemTransfer = !itemCategory && (
                       item.news_type === 'TRANSFER' ||
                       itemLower.includes('chuyển nhượng') ||
                       itemLower.includes('transfer') ||
                       itemLower.includes('chiêu mộ') ||
                       itemLower.includes('sign') ||
-                      itemLower.includes('tân binh');
+                      itemLower.includes('tân binh'));
                     const isSelected = idx === activeIndex;
 
                     return (
@@ -378,11 +381,11 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                               color: isItemLoan ? 'var(--game-gold)' : isItemTransfer ? 'var(--game-success)' : 'var(--game-info)',
                             }}
                           >
-                            {isItemLoan
+                            {itemCategory?.label || (isItemLoan
                               ? t('club_news.table_badge_loan', 'Cho Mượn')
                               : isItemTransfer
                               ? t('club_news.table_badge_transfer', 'Chuyển Nhượng')
-                              : t('club_news.table_badge_contract', 'Hợp Đồng')}
+                              : t('club_news.table_badge_contract', 'Hợp Đồng'))}
                           </span>
                         </td>
                         <td style={{ color: 'var(--game-ink)', fontWeight: isSelected ? 700 : 500 }}>

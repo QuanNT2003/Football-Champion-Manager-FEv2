@@ -3,14 +3,14 @@
 .club-hero {
   @apply relative isolate overflow-hidden rounded-sm;
   min-height: 284px;
-  background: #122019;
+  background: var(--game-surface);
   border: 1px solid var(--game-line);
 }
 .club-hero::before {
   content: '';
   @apply absolute inset-0 -z-10;
-  background: linear-gradient(90deg, #07120fee 4%, #0b1913ba 39%, #0c181722 85%),
-    linear-gradient(0deg, #07120fab, transparent 70%), var(--game-stadium-art) 48% 66% / cover;
+  background: linear-gradient(90deg, #10241be0 4%, #142c20a8 39%, #0c181722 85%),
+    linear-gradient(0deg, #10241b8c, transparent 70%), var(--game-stadium-art) 48% 66% / cover;
 }
 .club-hero::after {
   content: '';
@@ -51,7 +51,7 @@
 .game-metric {
   @apply relative flex min-w-0 items-start gap-2 overflow-hidden rounded-sm px-2.5 py-3 sm:gap-3 sm:px-3.5;
   border: 1px solid var(--game-line);
-  background: linear-gradient(120deg, #1d2d21, var(--game-surface) 70%);
+  background: linear-gradient(120deg, var(--game-raised), var(--game-surface) 70%);
 }
 a.game-metric:hover { border-color: var(--game-accent); }
 .game-metric > svg { @apply mt-1 shrink-0; color: var(--game-accent); }

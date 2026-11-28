@@ -1,7 +1,7 @@
 .game-auth { @apply grid min-h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(380px,1fr)]; }
 .game-auth-art {
   @apply isolate flex min-h-[216px] flex-col justify-between gap-8 p-5 sm:p-8 lg:sticky lg:top-0 lg:h-dvh lg:p-12;
-  background: linear-gradient(0deg, #07120ff5 2%, #07120f0f 85%), var(--game-stadium-art) 43% 52% / cover;
+  background: linear-gradient(0deg, #10241be0 2%, #10241b0f 85%), var(--game-stadium-art) 43% 52% / cover;
 }
 .game-auth-title { @apply relative pb-1 lg:pb-10; }
 .game-auth-title::before {
@@ -19,7 +19,7 @@
 .game-auth-title p { @apply mt-3 text-xs font-medium sm:text-sm lg:mt-6; color: #c6d7cb; }
 .game-auth-side {
   @apply relative grid min-w-0 content-center justify-items-center p-5 pt-16 sm:p-8 sm:pt-17 lg:p-12;
-  background: radial-gradient(ellipse at 82% 16%, #233925 0%, transparent 60%), var(--game-bg);
+  background: radial-gradient(ellipse at 82% 16%, var(--game-accent-soft) 0%, transparent 60%), var(--game-bg);
   border-left: 1px solid var(--game-line);
 }
 .game-auth-language {
@@ -65,7 +65,7 @@
 .game-auth-demo:hover { color: var(--game-accent); }
 
 .app-loading-screen-hud {
-  background: linear-gradient(90deg, #0a1512e6, #0a1512bd), var(--game-stadium-art) center / cover;
+  background: linear-gradient(90deg, #17281fd6, #17281fa8), var(--game-stadium-art) center / cover;
   color: var(--game-ink);
 }
 .app-loading-screen-hud .loading-card-hud {

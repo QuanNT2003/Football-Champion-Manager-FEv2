@@ -165,6 +165,10 @@ export interface PlayerStatus {
   fitness?: number;
   form?: number;
   morale?: number;
+  fatigue?: number;
+  match_sharpness?: number;
+  happiness?: number;
+  is_on_national_duty?: boolean;
   is_injured: boolean;
   is_suspended: boolean;
   is_transfer_listed: boolean;

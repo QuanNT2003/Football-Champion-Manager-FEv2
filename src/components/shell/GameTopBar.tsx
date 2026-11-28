@@ -37,7 +37,7 @@ export function GameTopBar({ club, user, timeline, onLogout }: GameTopBarProps) 
       if (active) setNews([]);
     });
     return () => { active = false; };
-  }, [club.id]);
+  }, [club.id, newsOpen]);
 
   useEffect(() => {
     let active = true;

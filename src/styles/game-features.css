@@ -5,7 +5,7 @@
   @apply relative isolate flex min-h-[94px] min-w-0 items-center gap-3 overflow-hidden rounded-sm px-4 sm:min-h-[110px] sm:px-6;
   border: 1px solid var(--game-line);
   border-left: 2px solid var(--game-accent);
-  background: linear-gradient(90deg, #131e17 25%, #131e17a1 100%), var(--game-stadium-art) 50% 43% / cover;
+  background: linear-gradient(90deg, var(--game-surface) 25%, #2432298c 100%), var(--game-stadium-art) 50% 43% / cover;
 }
 .game-feature-heading svg { @apply shrink-0; color: var(--game-accent); }
 .game-feature-heading h1 {
@@ -26,7 +26,7 @@
 .game-feature-body :is(.card-title, .view-header h2, .match-season-header h2) { font-family: var(--font-game); }
 
 .onboarding-arena-page {
-  background: linear-gradient(145deg, #0b1511f0 16%, #1b2a21b5), var(--game-stadium-art) center / cover fixed;
+  background: linear-gradient(145deg, #17281fe0 16%, #2c3d329e), var(--game-stadium-art) center / cover fixed;
 }
 .onboarding-arena-page .onboarding-topbar-hud { background: var(--game-surface); border-color: var(--game-line); }
 .onboarding-arena-page .onboarding-brand-hud h2, .onboarding-arena-page .user-greeting-pill { color: var(--game-ink); }

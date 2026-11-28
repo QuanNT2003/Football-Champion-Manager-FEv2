@@ -116,7 +116,7 @@ export const TacticsView: React.FC<Props> = ({
       if (activeSquadTab === 'FIRST_TEAM') {
         return !p.squad_type || p.squad_type === 'FIRST_TEAM';
       }
-      return p.squad_type === 'YOUTH_U21' || p.squad_type === 'YOUTH_U19';
+      return p.squad_type === 'YOUTH_U21';
     });
   }, [players, activeSquadTab]);
 
@@ -125,7 +125,7 @@ export const TacticsView: React.FC<Props> = ({
   }, [players]);
 
   const youthTeamCount = useMemo(() => {
-    return players.filter((p) => p.squad_type === 'YOUTH_U21' || p.squad_type === 'YOUTH_U19').length;
+    return players.filter((p) => p.squad_type === 'YOUTH_U21').length;
   }, [players]);
 
   // Mục đang được chọn để hoán đổi
@@ -201,7 +201,7 @@ export const TacticsView: React.FC<Props> = ({
               const sqType = matchInClub?.squad_type || p.squad_type || (activeSquadTab === 'YOUTH_U21' ? 'YOUTH_U21' : 'FIRST_TEAM');
               const isCorrectSquad = activeSquadTab === 'FIRST_TEAM'
                 ? (!sqType || sqType === 'FIRST_TEAM')
-                : (sqType === 'YOUTH_U21' || sqType === 'YOUTH_U19');
+                : (sqType === 'YOUTH_U21');
               if (!isCorrectSquad) return;
               const enriched = matchInClub || {
                 id: p.id.toString(),
@@ -233,7 +233,7 @@ export const TacticsView: React.FC<Props> = ({
               const sqType = matchInClub?.squad_type || p.squad_type || (activeSquadTab === 'YOUTH_U21' ? 'YOUTH_U21' : 'FIRST_TEAM');
               const isCorrectSquad = activeSquadTab === 'FIRST_TEAM'
                 ? (!sqType || sqType === 'FIRST_TEAM')
-                : (sqType === 'YOUTH_U21' || sqType === 'YOUTH_U19');
+                : (sqType === 'YOUTH_U21');
               if (!isCorrectSquad) return;
               const enriched = matchInClub || {
                 id: p.id.toString(),
@@ -734,7 +734,7 @@ export const TacticsView: React.FC<Props> = ({
             const sqType = matchInClub?.squad_type || p.squad_type || (targetSquad === 'YOUTH_U21' ? 'YOUTH_U21' : 'FIRST_TEAM');
             const isCorrectSquad = targetSquad === 'FIRST_TEAM'
               ? (!sqType || sqType === 'FIRST_TEAM')
-              : (sqType === 'YOUTH_U21' || sqType === 'YOUTH_U19');
+              : (sqType === 'YOUTH_U21');
             if (!isCorrectSquad) return;
             const enriched = matchInClub || {
               id: p.id.toString(),

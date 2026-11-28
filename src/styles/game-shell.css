@@ -1,7 +1,7 @@
 .game-shell {
   @apply grid min-h-dvh;
   grid-template-columns: 220px minmax(0, 1fr);
-  background: radial-gradient(ellipse at 88% 0%, #17271b, transparent 55%), var(--game-bg);
+  background: radial-gradient(ellipse at 88% 0%, var(--game-raised), transparent 55%), var(--game-bg);
 }
 
 .game-brand {
@@ -56,7 +56,7 @@
 .game-nav-link:hover { background: var(--game-raised); color: var(--game-ink); }
 
 .game-nav-link.is-active {
-  background: linear-gradient(90deg, #324525, #1d2b20);
+  background: linear-gradient(90deg, #3e5431, var(--game-raised));
   color: var(--game-accent);
 }
 
@@ -81,7 +81,7 @@
 
 .game-topbar {
   @apply sticky top-0 z-40 flex min-h-[72px] min-w-0 flex-wrap items-center gap-3 px-4 py-3 sm:px-6 xl:gap-5 xl:px-8;
-  background: #101813f5;
+  background: color-mix(in srgb, var(--game-rail) 96%, transparent);
   border-bottom: 1px solid var(--game-line);
 }
 
@@ -170,7 +170,7 @@
 .game-action:disabled { @apply cursor-wait opacity-60; }
 .game-action-primary { background: var(--game-accent); color: var(--game-bg); }
 .game-action-primary:hover:not(:disabled) { background: var(--game-accent-hover); }
-.game-action-outline { color: var(--game-ink); border: 1px solid #647469; background: #1018139c; }
+.game-action-outline { color: var(--game-ink); border: 1px solid var(--game-line-active); background: color-mix(in srgb, var(--game-input) 72%, transparent); }
 .game-action-outline:hover { border-color: var(--game-accent); color: var(--game-accent); }
 
 @media (max-width: 1200px) {
