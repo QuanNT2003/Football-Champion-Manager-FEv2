@@ -12,7 +12,7 @@ export function FeatureFrame({ children }: { children: ReactNode }) {
     ?? (isFederationPath(pathname) ? competitionsLink : null);
 
   if (pathname.startsWith('/clubs/') || pathname.startsWith('/matches/')) return <div className="game-feature-body">{children}</div>;
-  if (pathname === '/club/transfers') return children;
+  if (['/club/transfers', '/finances', '/wallet'].includes(pathname)) return children;
   if (!page) return children;
 
   const Icon = page.icon;
@@ -26,4 +26,3 @@ export function FeatureFrame({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

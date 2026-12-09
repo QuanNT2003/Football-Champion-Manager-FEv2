@@ -6,6 +6,7 @@ import { Lock, User, Mail, ArrowRight, AlertCircle, Sparkles } from 'lucide-reac
 
 import { AuthLayout } from './auth/AuthLayout';
 import { AuthField } from './auth/AuthField';
+import { GoogleSignIn } from './auth/GoogleSignIn';
 
 interface Props {
   onAuthSuccess: () => void;
@@ -118,6 +119,7 @@ export const AuthScreen: React.FC<Props> = ({ onAuthSuccess, defaultMode = 'logi
             {t(loading ? 'auth.verifying' : isLogin ? 'v2.enterGame' : 'v2.createAccount')} <ArrowRight size={19} />
           </button>
         </form>
+        <GoogleSignIn onAuthSuccess={onAuthSuccess} onBusyChange={setLoading} disabled={loading} />
         <button className="game-auth-demo" type="button" onClick={handleDemoAccount}>
           <Sparkles size={16} /> {t('v2.demoProfile')}
         </button>
@@ -125,4 +127,3 @@ export const AuthScreen: React.FC<Props> = ({ onAuthSuccess, defaultMode = 'logi
     </AuthLayout>
   );
 };
-

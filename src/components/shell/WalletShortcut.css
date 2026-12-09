@@ -1,0 +1,8 @@
+.game-wallet-cluster { display: inline-flex; align-items: stretch; }
+.game-wallet-cluster .game-wallet { border-radius: 8px 0 0 8px; }
+.game-wallet-add { display: inline-flex; align-items: center; justify-content: center; width: 34px; flex: 0 0 34px; border: 1px solid var(--game-line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--game-accent-soft); color: var(--game-accent); }
+.game-wallet-add:hover { background: var(--game-hover); }
+@media (max-width: 760px) {
+  .game-topbar-tools { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .game-wallet-add { width: 28px; flex-basis: 28px; }
+}

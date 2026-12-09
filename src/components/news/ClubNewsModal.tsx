@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ClubNews } from '../../types';
+import { ClubNews, ClubNewsReadStatus } from '../../types';
+import { useClubNews } from './useClubNews';
+import './ClubNewsModal.css';
 import { getFacepackUrl } from '../../utils/formatters';
 import { clubNewsCategory } from '../../utils/clubNewsCategory';
 import {
@@ -17,37 +19,45 @@ import { useTranslation } from '../../i18n';
 
 interface ClubNewsModalProps {
   isOpen: boolean;
-  newsList: ClubNews[];
+  clubId: string;
+  onUnreadCountChange: (count: number) => void;
   onClose: () => void;
 }
 
 export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
   isOpen,
-  newsList = [],
+  clubId,
+  onUnreadCountChange,
   onClose,
 }) => {
   const { t, language } = useTranslation();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<'content' | 'list'>('content');
+  const [activeTab, setActiveTab] = useState<'content' | 'list'>('list');
+  const { data, selectedNews, loading, error, marking, readStatus, showNews, retry, changePage, changeReadStatus } = useClubNews(clubId, onUnreadCountChange);
+  const newsList = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const page = data?.page ?? 1;
+  const totalPages = data?.totalPages ?? 0;
+  const activeIndex = newsList.findIndex(item => item.id === selectedNews?.id);
+  const currentNews = selectedNews;
+  const hasPrev = activeIndex > 0 && !loading && !marking;
+  const hasNext = activeIndex < newsList.length - 1 && !loading && !marking;
+
+  const openNews = (item: ClubNews) => {
+    setActiveTab('content');
+    void showNews(item);
+  };
 
   if (!isOpen) return null;
 
-  const total = newsList.length;
-  const currentNews = total > 0 ? newsList[Math.min(activeIndex, total - 1)] : null;
-  const hasPrev = activeIndex > 0;
-  const hasNext = activeIndex < total - 1;
-
   const handlePrev = () => {
     if (hasPrev) {
-      setActiveIndex((prev) => prev - 1);
-      setActiveTab('content');
+      openNews(newsList[activeIndex - 1]);
     }
   };
 
   const handleNext = () => {
     if (hasNext) {
-      setActiveIndex((prev) => prev + 1);
-      setActiveTab('content');
+      openNews(newsList[activeIndex + 1]);
     }
   };
 
@@ -134,9 +144,9 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
               </span>
             )}
 
-            {total > 1 && (
+            {currentNews && activeIndex >= 0 && total > 1 && (
               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--game-muted)' }}>
-                ({activeIndex + 1} / {total})
+                ({(page - 1) * (data?.limit ?? 15) + activeIndex + 1} / {total})
               </span>
             )}
           </div>
@@ -229,7 +239,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
               <span className="pm-label">{t('club_news.col_status', 'Tình trạng:')}</span>
               <span className="pm-value pm-val-bold" style={{ color: 'var(--game-ink)' }}>
                 {currentNews
-                  ? t('club_news.status_published', 'Đã công bố & lưu hồ sơ')
+                  ? t(currentNews.is_read ? 'club_news.read' : 'club_news.unread')
                   : t('club_news.status_ready', 'Sẵn sàng')}
               </span>
             </div>
@@ -247,6 +257,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
           <button
             type="button"
             className={`pm-tab-btn ${activeTab === 'content' ? 'active' : ''}`}
+            disabled={!currentNews}
             onClick={() => setActiveTab('content')}
           >
             <FileText size={15} />
@@ -261,6 +272,31 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
             <span>{t('club_news.tab_all', { total })}</span>
           </button>
         </div>
+
+        <div className="news-inbox-toolbar">
+          <label>
+            {t('club_news.filter_status')}
+            <select value={readStatus} disabled={marking} onChange={event => {
+              setActiveTab('list');
+              changeReadStatus(event.target.value as ClubNewsReadStatus);
+            }}>
+              <option value="all">{t('club_news.filter_all')}</option>
+              <option value="unread">{t('club_news.unread')}</option>
+              <option value="read">{t('club_news.read')}</option>
+            </select>
+          </label>
+          <span>{t('club_news.unread_count', { count: data?.unreadTotal ?? 0 })}</span>
+          {currentNews && !currentNews.is_read && activeTab === 'content' && (
+            <button type="button" className="pm-nav-btn" disabled={marking} onClick={() => void showNews(currentNews)}>
+              {t('club_news.mark_read')}
+            </button>
+          )}
+        </div>
+        {loading && <p className="news-inbox-message" role="status">{t('club_news.loading')}</p>}
+        {error && <div className="news-inbox-message" role="alert">
+          {t(error === 'read' ? 'club_news.read_error' : 'club_news.load_error')}
+          {error === 'load' && <button type="button" onClick={retry}>{t('club_news.retry')}</button>}
+        </div>}
 
         {/* Modal Body Content */}
         {activeTab === 'content' ? (
@@ -327,7 +363,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
             {newsList.length === 0 ? (
               <div style={{ padding: '56px 16px', textAlign: 'center', color: 'var(--game-muted)' }}>
                 <p style={{ margin: 0, fontWeight: 600, color: 'var(--game-muted)' }}>
-                  {t('club_news.empty_list', 'Chưa có thông báo nào trong danh sách.')}
+                  {!loading && !error ? t('club_news.empty_list', 'Chưa có thông báo nào trong danh sách.') : '—'}
                 </p>
               </div>
             ) : (
@@ -337,6 +373,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                     <th style={{ width: '55px', textAlign: 'center' }}>{t('club_news.th_no', 'STT')}</th>
                     <th style={{ width: '140px' }}>{t('club_news.th_category', 'Phân Loại')}</th>
                     <th>{t('club_news.th_title', 'Tiêu Đề Bản Tin')}</th>
+                    <th>{t('club_news.filter_status')}</th>
                     <th style={{ width: '160px', textAlign: 'center' }}>{t('club_news.th_time', 'Thời Gian')}</th>
                     <th style={{ width: '100px', textAlign: 'center' }}>{t('club_news.th_action', 'Thao Tác')}</th>
                   </tr>
@@ -359,16 +396,15 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                       <tr
                         key={item.id}
                         style={{
-                          cursor: 'pointer',
+                          cursor: loading || marking ? 'wait' : 'pointer',
                           background: isSelected ? 'var(--game-accent-soft)' : undefined,
                         }}
                         onClick={() => {
-                          setActiveIndex(idx);
-                          setActiveTab('content');
+                          if (!loading && !marking) openNews(item);
                         }}
                       >
                         <td style={{ textAlign: 'center', color: 'var(--game-muted)', fontWeight: isSelected ? 700 : undefined }}>
-                          {idx + 1}
+                          {(page - 1) * (data?.limit ?? 15) + idx + 1}
                         </td>
                         <td>
                           <span
@@ -388,15 +424,17 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                               : t('club_news.table_badge_contract', 'Hợp Đồng'))}
                           </span>
                         </td>
-                        <td style={{ color: 'var(--game-ink)', fontWeight: isSelected ? 700 : 500 }}>
+                        <td style={{ color: 'var(--game-ink)', fontWeight: !item.is_read ? 700 : 500 }}>
                           {item.title}
                         </td>
+                        <td><span className={`news-read-status ${item.is_read ? 'is-read' : ''}`}>{t(item.is_read ? 'club_news.read' : 'club_news.unread')}</span></td>
                         <td style={{ textAlign: 'center', color: 'var(--game-muted)', fontSize: '0.78rem' }}>
                           {formatDate(item.published_at)}
                         </td>
                         <td style={{ textAlign: 'center' }}>
                           <button
                             type="button"
+                            disabled={loading || marking}
                             style={{
                               padding: '4px 10px',
                               fontSize: '0.75rem',
@@ -412,8 +450,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
                             }}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveIndex(idx);
-                              setActiveTab('content');
+                              openNews(item);
                             }}
                           >
                             <span>{t('club_news.btn_view', 'Xem')}</span>
@@ -428,6 +465,15 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
             )}
           </div>
         )}
+        {activeTab === 'list' && <nav className="news-inbox-pagination" aria-label={t('club_news.pagination')}>
+          <button type="button" className="pm-nav-btn" disabled={loading || marking || page <= 1} onClick={() => changePage(page - 1)} aria-label={t('club_news.prev_page')}>
+            <ChevronLeft size={18} />
+          </button>
+          <span>{t('club_news.page_info', { page, totalPages: Math.max(1, totalPages), total })}</span>
+          <button type="button" className="pm-nav-btn" disabled={loading || marking || page >= totalPages} onClick={() => changePage(page + 1)} aria-label={t('club_news.next_page')}>
+            <ChevronRight size={18} />
+          </button>
+        </nav>}
       </div>
     </div>
   );

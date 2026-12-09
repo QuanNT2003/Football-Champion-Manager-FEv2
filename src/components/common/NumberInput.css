@@ -1,0 +1,52 @@
+.number-input-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--game-line-strong);
+  border-radius: 8px;
+  background: var(--game-input);
+}
+
+.number-input-field:focus-within {
+  border-color: var(--game-accent);
+  outline: 2px solid var(--game-accent);
+  outline-offset: 2px;
+}
+
+.number-input-value {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  outline: none;
+  background: transparent;
+  color: var(--game-ink);
+  font-family: Consolas, 'SFMono-Regular', monospace;
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-shadow: none;
+}
+
+.number-input-field.is-invalid { border-color: var(--game-danger); }
+.number-input-field.is-invalid .number-input-value { color: var(--game-danger); }
+.number-input-value:focus-visible { outline: none; }
+
+.number-input-suffix {
+  flex: 0 0 auto;
+  max-width: 45%;
+  padding: 4px 12px;
+  border-left: 1px solid var(--game-line);
+  color: var(--game-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

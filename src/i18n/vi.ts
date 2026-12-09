@@ -1,5 +1,7 @@
 import { playerAvailabilityVi } from './player-availability';
 import { playerStatusVi } from './player-status';
+import { playerEditVi } from './player-edit';
+import { googleAuthVi } from './google-auth';
 import { sponsorshipsVi } from './sponsorships';
 import { financesVi } from './finances';
 import { matchReportVi } from './match-report';
@@ -7,9 +9,57 @@ import { Translations } from './types';
 import { trainingVi } from './training';
 
 export const vi: Translations = {
+  ...googleAuthVi,
   ...playerStatusVi,
+  ...playerEditVi,
   ...sponsorshipsVi,
   ...financesVi,
+  'finance.subtitle': "Theo dõi số dư, chi phí hoạt động và thu chi theo tuần trong mùa hiện tại.",
+  'finance.overview': "Tổng quan",
+  'finance.ledger': "Thu chi mùa giải",
+  'finance.season_context': "Mùa {season} · Tài chính theo tuần thực tế (giờ Việt Nam)",
+  'finance.weekly_total': "Tổng chi phí / tuần",
+  'finance.weekly_costs': "Chi phí hoạt động mỗi tuần thực tế",
+  'finance.every_seven_days': "Thứ Hai hằng tuần · Giờ Việt Nam",
+  'finance.next_charge': "Thanh toán tiếp theo: {date}",
+  'finance.receive_sponsor': "Nhận tài trợ",
+  'finance.sponsor_summary': "Đã ký {count}/{max} hợp đồng · Tổng tài trợ: {income}",
+  'finance.category_players': "Lương cầu thủ",
+  'finance.category_staff': "Lương HLV và nhân sự",
+  'finance.category_maintenance': "Bảo trì cơ sở vật chất",
+  'finance.category_stadium': "Bảo trì sân vận động",
+  'finance.category_transfer': "Phí chuyển nhượng",
+  'finance.category_infrastructure': "Nâng cấp cơ sở vật chất",
+  'finance.category_matchday': "Doanh thu bán vé",
+  'finance.category_sponsor': "Tài trợ",
+  'finance.category_exchange': "Đổi Gold sang tiền",
+  'finance.category_player_edit': "Chỉnh sửa cầu thủ",
+  'finance.category_prize': "Tiền thưởng giải đấu",
+  'finance.category_grant': "Trợ cấp hằng ngày",
+  'finance.week': "Tuần thực tế",
+  'finance.week_range': "{from} – {to}",
+  'finance.currency': "Đơn vị tiền",
+  'finance.season_only': "Chỉ dữ liệu Mùa {season}",
+  'finance.opening': "Số dư chuyển vào",
+  'finance.income': "Tiền vào",
+  'finance.expenses': "Tiền ra",
+  'finance.closing': "Số dư cuối tuần",
+  'finance.reconciliation': "Đối chiếu thu chi trong tuần",
+  'finance.current_balance': "Tài chính hiện nay",
+  'finance.no_entries': "Chưa có giao dịch trong tuần này.",
+  'finance.carry_note': "Số dư chuyển vào đối chiếu các khoản thu chi đã ghi nhận với số dư hiện có. Tiền và Gold được tính riêng.",
+  'finance.level': "Cấp {level}",
+  'finance.weekly_settlement': "Chi phí hoạt động đã thanh toán trong tuần",
+  'finance.load_error': "Không tải được dữ liệu tài chính. Vui lòng thử tải lại.",
+  'finance.back': "Về tài chính",
+  'wallet.title': "Tiền & Gold",
+  'wallet.open': "Mở cổng Tiền & Gold",
+  'wallet.subtitle': "Quản lý quy đổi Gold để bổ sung ngân sách CLB.",
+  'wallet.topup': "Cổng nạp tiền / Gold",
+  'wallet.coming_soon': "Sắp mở",
+  'wallet.topup_disabled': "Nạp tiền và Gold chưa khả dụng. Hiện bạn có thể sử dụng các gói đổi Gold sang tiền bên dưới.",
+  'wallet.topup_cash': "Nạp tiền",
+  'wallet.topup_gold': "Nạp Gold",
   ...playerAvailabilityVi,
   ...matchReportVi,
   'standings.domestic_comps': 'Giải quốc nội',
@@ -191,6 +241,20 @@ export const vi: Translations = {
   'dashboard.news.close': 'Đóng',
   'dashboard.news.published_at': 'Thời gian',
   'dashboard.news.season': 'Mùa giải',
+  'club_news.filter_status': 'Trạng thái đọc',
+  'club_news.filter_all': 'Tất cả thông báo',
+  'club_news.read': 'Đã đọc',
+  'club_news.unread': 'Chưa đọc',
+  'club_news.unread_count': '{count} chưa đọc',
+  'club_news.mark_read': 'Đánh dấu đã đọc',
+  'club_news.loading': 'Đang tải thông báo…',
+  'club_news.load_error': 'Không tải được thông báo.',
+  'club_news.read_error': 'Không đánh dấu đã đọc được. Vui lòng thử lại.',
+  'club_news.retry': 'Thử lại',
+  'club_news.pagination': 'Phân trang thông báo',
+  'club_news.prev_page': 'Trang trước',
+  'club_news.next_page': 'Trang sau',
+  'club_news.page_info': 'Trang {page}/{totalPages} · {total} thông báo',
   'club_news.modal_title': 'Thông Báo Câu Lạc Bộ',
   'club_news.prev_tooltip': 'Thông báo trước',
   'club_news.next_tooltip': 'Thông báo tiếp theo',
@@ -1871,7 +1935,3 @@ export const vi: Translations = {
   'contract.loan_listing_note': 'Cầu thủ sẽ được gắn thẻ sẵn sàng cho mượn. CLB mượn sẽ chi trả toàn bộ hoặc một phần tiền lương thi đấu cho cầu thủ.',
   'contract.confirm_listing_btn': 'Xác Nhận & Đưa Lên TTCN',
 };
-
-
-
-

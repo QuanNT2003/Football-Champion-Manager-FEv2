@@ -1,5 +1,7 @@
 import { playerAvailabilityEn } from './player-availability';
 import { playerStatusEn } from './player-status';
+import { playerEditEn } from './player-edit';
+import { googleAuthEn } from './google-auth';
 import { sponsorshipsEn } from './sponsorships';
 import { financesEn } from './finances';
 import { matchReportEn } from './match-report';
@@ -7,9 +9,57 @@ import { Translations } from './types';
 import { trainingEn } from './training';
 
 export const en: Translations = {
+  ...googleAuthEn,
   ...playerStatusEn,
+  ...playerEditEn,
   ...sponsorshipsEn,
   ...financesEn,
+  'finance.subtitle': "Track balances, operating costs and weekly cash flow for the current season.",
+  'finance.overview': "Overview",
+  'finance.ledger': "Season cash flow",
+  'finance.season_context': "Season {season} · Real calendar weeks (Vietnam time)",
+  'finance.weekly_total': "Total weekly costs",
+  'finance.weekly_costs': "Operating costs per real calendar week",
+  'finance.every_seven_days': "Every Monday · Vietnam time",
+  'finance.next_charge': "Next payment: {date}",
+  'finance.receive_sponsor': "Receive sponsorship",
+  'finance.sponsor_summary': "{count}/{max} contracts signed · Total sponsorship: {income}",
+  'finance.category_players': "Player wages",
+  'finance.category_staff': "Coach and staff wages",
+  'finance.category_maintenance': "Facility maintenance",
+  'finance.category_stadium': "Stadium maintenance",
+  'finance.category_transfer': "Transfer fees",
+  'finance.category_infrastructure': "Facility upgrades",
+  'finance.category_matchday': "Ticket revenue",
+  'finance.category_sponsor': "Sponsorship",
+  'finance.category_exchange': "Gold to cash exchange",
+  'finance.category_player_edit': "Player editing",
+  'finance.category_prize': "Competition prize money",
+  'finance.category_grant': "Daily operating grant",
+  'finance.week': "Calendar week",
+  'finance.week_range': "{from} – {to}",
+  'finance.currency': "Currency",
+  'finance.season_only': "Season {season} only",
+  'finance.opening': "Carried-in balance",
+  'finance.income': "Income",
+  'finance.expenses': "Expenses",
+  'finance.closing': "Week closing balance",
+  'finance.reconciliation': "Weekly cash flow reconciliation",
+  'finance.current_balance': "Current finances",
+  'finance.no_entries': "No transactions this week.",
+  'finance.carry_note': "The carried-in balance reconciles recorded transactions with the current balance. Cash and Gold are calculated separately.",
+  'finance.level': "Level {level}",
+  'finance.weekly_settlement': "Weekly operating costs paid",
+  'finance.load_error': "Unable to load financial data. Please refresh and try again.",
+  'finance.back': "Back to finances",
+  'wallet.title': "Cash & Gold",
+  'wallet.open': "Open Cash & Gold portal",
+  'wallet.subtitle': "Exchange Gold to add cash to your club budget.",
+  'wallet.topup': "Cash / Gold top-ups",
+  'wallet.coming_soon': "Coming soon",
+  'wallet.topup_disabled': "Cash and Gold top-ups are not available yet. Gold to cash exchange packages are available below.",
+  'wallet.topup_cash': "Top up cash",
+  'wallet.topup_gold': "Top up Gold",
   ...playerAvailabilityEn,
   ...matchReportEn,
   'standings.domestic_comps': 'Domestic Competitions',
@@ -191,6 +241,20 @@ export const en: Translations = {
   'dashboard.news.close': 'Close',
   'dashboard.news.published_at': 'Published',
   'dashboard.news.season': 'Season',
+  'club_news.filter_status': 'Read status',
+  'club_news.filter_all': 'All notifications',
+  'club_news.read': 'Read',
+  'club_news.unread': 'Unread',
+  'club_news.unread_count': '{count} unread',
+  'club_news.mark_read': 'Mark as read',
+  'club_news.loading': 'Loading notifications…',
+  'club_news.load_error': 'Unable to load notifications.',
+  'club_news.read_error': 'Unable to mark as read. Please try again.',
+  'club_news.retry': 'Retry',
+  'club_news.pagination': 'Notification pages',
+  'club_news.prev_page': 'Previous page',
+  'club_news.next_page': 'Next page',
+  'club_news.page_info': 'Page {page}/{totalPages} · {total} notifications',
   'club_news.modal_title': 'Club Notifications & News',
   'club_news.prev_tooltip': 'Previous notification',
   'club_news.next_tooltip': 'Next notification',
@@ -1871,7 +1935,3 @@ export const en: Translations = {
   'contract.loan_listing_note': 'Player will be marked as available for loan. The borrowing club will cover part or all of their wage.',
   'contract.confirm_listing_btn': 'Confirm & List on Market',
 };
-
-
-
-

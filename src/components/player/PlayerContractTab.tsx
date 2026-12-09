@@ -1,3 +1,4 @@
+import { NumberInput } from '../common/NumberInput';
 import React, { useState, useEffect } from 'react';
 import {
   FileText,
@@ -931,26 +932,14 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
                   </span>
                 </div>
 
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type="number"
-                    min={0}
-                    step={100000}
-                    value={inputAskingPrice || ''}
-                    onChange={(e) => setInputAskingPrice(Math.max(0, Number(e.target.value)))}
-                    className="input-text"
-                    style={{
-                      width: '100%',
-                      padding: '0.65rem 1rem',
-                      fontSize: '1.05rem',
-                      fontWeight: 800,
-                      color: 'var(--game-success)',
-                    }}
-                  />
-                  <span style={{ position: 'absolute', right: 12, top: 10, fontSize: '0.85rem', color: 'var(--game-dim)', fontWeight: 700 }}>
-                    €{(inputAskingPrice / 1000000).toFixed(2)}M
-                  </span>
-                </div>
+                <NumberInput
+                  min={0}
+                  step={100000}
+                  value={inputAskingPrice || ''}
+                  onChange={(e) => setInputAskingPrice(Math.max(0, Number(e.target.value)))}
+                  aria-label={t('contract.asking_price_input_label', 'Mức phí chuyển nhượng tối thiểu (Asking Price €):')}
+                  suffix={<>€{(inputAskingPrice / 1000000).toFixed(2)}M</>}
+                />
 
                 {/* Các nút chọn nhanh mức giá */}
                 <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>

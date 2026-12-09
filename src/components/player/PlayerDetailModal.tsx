@@ -9,6 +9,8 @@ import { PlayerTransfersTab } from './PlayerTransfersTab';
 import { PlayerInjuriesTab } from './PlayerInjuriesTab';
 import { PlayerOfferTab } from './PlayerOfferTab';
 import { PlayerContractTab } from './PlayerContractTab';
+import { PlayerEditTab } from './PlayerEditTab';
+import { type PlayerEditResult } from '../../services/player-edit.service';
 import { RenewContractModal } from '../common/RenewContractModal';
 import React, { useState, useEffect } from 'react';
 import { Player, PlayerDetailData } from '../../types';
@@ -43,7 +45,7 @@ export interface Props {
   playersList?: Player[];
   currentClubId?: string;
   cashBalance?: number;
-  initialTab?: 'skills' | 'status' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract';
+  initialTab?: 'skills' | 'status' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract' | 'edit';
   onClose: () => void;
   onSelectPlayer?: (player: Player) => void;
   onPlayerUpdated?: () => void;
@@ -130,6 +132,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const isEligibleForOffer = !isOwnClub && (isTransferListed || isLoanListed || isFreeAgent);
 
   const [activeTab, setActiveTab] = useState<NonNullable<Props['initialTab']>>(() => {
+    if (initialTab === 'edit') return isOwnClub ? 'edit' : 'skills';
     if (initialTab === 'status') {
       return isOwnClub ? 'status' : 'skills';
     }
@@ -153,7 +156,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
         setActiveTab('skills');
       }
     } else if (initialTab) {
-      if (initialTab === 'status' && !isOwnClub) {
+      if (initialTab === 'edit' && !isOwnClub) {
+        setActiveTab('skills');
+      } else if (initialTab === 'status' && !isOwnClub) {
         setActiveTab('skills');
       } else if (initialTab === 'contract' && !isOwnClub) {
         setActiveTab('skills');
@@ -166,6 +171,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   }, [initialTab, isEligibleForOffer, isOwnClub]);
 
   useEffect(() => {
+    if (activeTab === 'edit' && !isOwnClub) setActiveTab('skills');
     if (activeTab === 'status' && !isOwnClub) {
       setActiveTab('skills');
     }
@@ -181,6 +187,21 @@ export const PlayerDetailModal: React.FC<Props> = ({
   }, [isEligibleForOffer, isOwnClub, activeTab]);
 
   // Offer State
+  const handleProfileSaved = (result: PlayerEditResult) => {
+    setDetail(current => {
+      if (!current) return current;
+      if (String(current.id) === result.player.id) return {
+        ...current,
+        squad_number: result.player.squad_number ?? undefined,
+        preferred_foot: result.player.preferred_foot,
+        height: `${result.player.height}cm`, weight: `${result.player.weight}kg`,
+      };
+      if (String(current.id) === result.swappedPlayer?.id) return { ...current, squad_number: result.swappedPlayer.squad_number ?? undefined };
+      return current;
+    });
+    onPlayerUpdated?.();
+  };
+
   const [isLoan, setIsLoan] = useState<boolean>(false);
   const [offerAmount, setOfferAmount] = useState<number>(0);
   const [proposedWage, setProposedWage] = useState<number>(0);
@@ -463,12 +484,12 @@ export const PlayerDetailModal: React.FC<Props> = ({
   // Chiều cao & Cân nặng chuẩn hóa từ DB
   const rawHeight = detail?.height || (player as any).height;
   const pHeight = rawHeight && rawHeight !== '-' 
-    ? `${Math.round(parseFloat(String(rawHeight).replace(/[^\d.]/g, '')))} cm` 
+    ? `${parseFloat(String(rawHeight).replace(/[^\d.]/g, ''))} cm`
     : '-';
 
   const rawWeight = detail?.weight || (player as any).weight;
   const pWeight = rawWeight && rawWeight !== '-' 
-    ? `${Math.round(parseFloat(String(rawWeight).replace(/[^\d.]/g, '')))} kg` 
+    ? `${parseFloat(String(rawWeight).replace(/[^\d.]/g, ''))} kg`
     : '-';
 
   // Chân thuận
@@ -558,7 +579,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
               </span>
             )}
             {isOwnClub && (
-              <button className="pm-icon-btn" title={t('player_modal.edit_name_tooltip', 'Chỉnh sửa tên / biệt danh')}>
+              <button type="button" className="pm-icon-btn" title={t('player_edit.title')} aria-label={t('player_edit.title')} onClick={() => setActiveTab('edit')}>
                 <Edit2 size={16} />
               </button>
             )}
@@ -806,6 +827,11 @@ export const PlayerDetailModal: React.FC<Props> = ({
             <PlayerAvailabilityPanel player={player} detail={detail} loading={loading} />
             {/* Tabs Navigation Header */}
             <div className="pm-tabs-bar">
+              {isOwnClub && activeTab === 'edit' && (
+                <button type="button" className="pm-tab-btn active" onClick={() => setActiveTab('edit')}>
+                  <Edit2 size={15} /><span>{t('player_edit.title')}</span>
+                </button>
+              )}
               <button
                 className={`pm-tab-btn ${activeTab === 'skills' ? 'active' : ''}`}
                 onClick={() => setActiveTab('skills')}
@@ -885,6 +911,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
               ) : (
                 <>
                   {/* TAB 1: SKILLS */}
+                  {isOwnClub && activeTab === 'edit' && (
+                    <PlayerEditTab key={player.id} playerId={player.id} onSaved={handleProfileSaved} />
+                  )}
                   {activeTab === 'skills' && (
                     <PlayerSkillsTab
                       detail={detail}

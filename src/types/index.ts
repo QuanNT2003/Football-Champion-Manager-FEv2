@@ -482,6 +482,7 @@ export interface LedgerTransaction {
   club_id: string;
   transaction_type: string;
   amount: number;
+  currency_type?: 'CASH' | 'GOLD';
   balance_after?: number;
   description?: string;
   created_at: string;
@@ -845,6 +846,19 @@ export interface ClubNews {
   thumbnail_url?: string | null;
   content?: string | null;
   published_at?: string | null;
+  read_at?: string | null;
+  is_read?: boolean;
+}
+
+export type ClubNewsReadStatus = 'all' | 'read' | 'unread';
+
+export interface ClubNewsPage {
+  total: number;
+  unreadTotal: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  items: ClubNews[];
 }
 
 
@@ -1004,4 +1018,3 @@ export interface ClubStadiumResponse {
   totalMatchesHosted: number;
   facilities?: ClubFacilityItem[];
 }
-

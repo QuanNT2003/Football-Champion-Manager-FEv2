@@ -4,6 +4,8 @@ import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Club, Player, TimelineData, User } from './types';
 import { clubsApi } from './services/clubs.service';
 import { playersApi } from './services/players.service';
+import { PLAYER_PROFILE_UPDATED, type PlayerEditResult } from './services/player-edit.service';
+import { CLUB_BALANCE_UPDATED, type ClubBalanceUpdate } from './utils/financeEvents';
 import { gameWorldApi } from './services/gameWorld.service';
 import { authApi } from './services/auth.service';
 
@@ -22,6 +24,7 @@ const TransfersView = lazy(() => import('./components/TransfersView').then(modul
 const ClubTransfersView = lazy(() => import('./components/transfers/ClubTransfersView').then(module => ({ default: module.ClubTransfersView })));
 const FacilitiesView = lazy(() => import('./components/FacilitiesView').then(module => ({ default: module.FacilitiesView })));
 const FinancesView = lazy(() => import('./components/FinancesView').then(module => ({ default: module.FinancesView })));
+const WalletView = lazy(() => import('./components/WalletView').then(module => ({ default: module.WalletView })));
 const TrainingView = lazy(() => import('./components/TrainingView').then(module => ({ default: module.TrainingView })));
 const LeagueView = lazy(() => import('./components/standings/LeagueView').then(module => ({ default: module.LeagueView })));
 const KnockoutCupView = lazy(() => import('./components/standings/KnockoutCupView').then(module => ({ default: module.KnockoutCupView })));
@@ -42,6 +45,28 @@ export function App() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const [globalNotification, setGlobalNotification] = useState<string | null>(null);
+
+  useEffect(() => {
+    const updateBalances = (event: Event) => {
+      const balance = (event as CustomEvent<ClubBalanceUpdate>).detail;
+      setClub(current => current?.id === balance.clubId ? {
+        ...current,
+        finances: current.finances ? { cash: balance.cash, gold: balance.gold } : current.finances,
+        financial_accounts: current.financial_accounts?.map(account => ({ ...account, cash_balance: balance.cash, gold_balance: balance.gold })),
+      } : current);
+    };
+    const updateGold = (event: Event) => {
+      const result = (event as CustomEvent<PlayerEditResult>).detail;
+      setClub(current => current?.id === result.player.club_id ? {
+        ...current,
+        finances: current.finances ? { ...current.finances, gold: result.gold } : current.finances,
+        financial_accounts: current.financial_accounts?.map(account => ({ ...account, gold_balance: result.gold })),
+      } : current);
+    };
+    window.addEventListener(PLAYER_PROFILE_UPDATED, updateGold);
+    window.addEventListener(CLUB_BALANCE_UPDATED, updateBalances);
+    return () => { window.removeEventListener(PLAYER_PROFILE_UPDATED, updateGold); window.removeEventListener(CLUB_BALANCE_UPDATED, updateBalances); };
+  }, []);
 
   const loadClubSquad = async (clubId: string) => {
     try {
@@ -341,12 +366,13 @@ export function App() {
         <Route
           path="/finances"
           element={
-            <FinancesView
+            <FinancesView key={club?.id}
               currentClubId={club?.id || '1'}
               onRefreshBalance={refreshClubData}
             />
           }
         />
+        <Route path="/wallet" element={club && <WalletView key={club.id} currentClubId={club.id} onRefreshBalance={refreshClubData} />} />
         <Route
           path="/training"
           element={
@@ -389,9 +415,3 @@ export function App() {
 }
 
 export default App;
-
-
-
-
-
-

@@ -1,3 +1,4 @@
+import { NumberInput } from '../common/NumberInput';
 import { useTranslation } from '../../i18n';
 import React from 'react';
 import {
@@ -291,27 +292,15 @@ export const PlayerOfferTab: React.FC<Props> = ({
                             </div>
                           </div>
 
-                          <div style={{ position: 'relative' }}>
-                            <input
-                              type="number"
-                              min={minAllowedOffer}
-                              step={100000}
-                              value={offerAmount || ''}
-                              onChange={(e) => setOfferAmount(Math.max(0, Number(e.target.value)))}
-                              className="input-text"
-                              style={{
-                                width: '100%',
-                                padding: '0.65rem 1rem',
-                                fontSize: '1.05rem',
-                                fontWeight: 800,
-                                color: isBelowMin ? 'var(--game-danger)' : 'var(--game-accent)',
-                                borderColor: isBelowMin ? 'var(--game-danger-line)' : undefined,
-                              }}
-                            />
-                            <span style={{ position: 'absolute', right: 12, top: 10, fontSize: '0.85rem', color: 'var(--game-dim)', fontWeight: 700 }}>
-                              €{(offerAmount / 1000000).toFixed(2)}M
-                            </span>
-                          </div>
+                          <NumberInput
+                            min={minAllowedOffer}
+                            step={100000}
+                            value={offerAmount || ''}
+                            onChange={(e) => setOfferAmount(Math.max(0, Number(e.target.value)))}
+                            aria-label={t('player_offer.fee_label', 'Phí chuyển nhượng đề nghị (€):')}
+                            invalid={isBelowMin}
+                            suffix={<>€{(offerAmount / 1000000).toFixed(2)}M</>}
+                          />
 
                           {/* Cảnh báo nếu nhập thấp hơn mức tối thiểu */}
                           {isBelowMin && (
@@ -487,26 +476,14 @@ export const PlayerOfferTab: React.FC<Props> = ({
                           </span>
                         </div>
 
-                        <div style={{ position: 'relative' }}>
-                          <input
-                            type="number"
-                            min={0}
-                            step={1000}
-                            value={proposedWage || ''}
-                            onChange={(e) => setProposedWage(Math.max(0, Number(e.target.value)))}
-                            className="input-text"
-                            style={{
-                              width: '100%',
-                              padding: '0.65rem 1rem',
-                              fontSize: '1.05rem',
-                              fontWeight: 800,
-                              color: 'var(--game-gold)',
-                            }}
-                          />
-                          <span style={{ position: 'absolute', right: 12, top: 10, fontSize: '0.85rem', color: 'var(--game-dim)', fontWeight: 700 }}>
-                            {t('player_modal.per_week', '/ tuần')}
-                          </span>
-                        </div>
+                        <NumberInput
+                          min={0}
+                          step={1000}
+                          value={proposedWage || ''}
+                          onChange={(e) => setProposedWage(Math.max(0, Number(e.target.value)))}
+                          aria-label={t('player_offer.wage_label', 'Mức lương đề nghị (€/tuần):')}
+                          suffix={t('player_modal.per_week', '/ tuần')}
+                        />
 
                         {/* Nút chỉnh lương nhanh */}
                         <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.6rem', flexWrap: 'wrap' }}>

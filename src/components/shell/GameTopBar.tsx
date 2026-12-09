@@ -1,11 +1,11 @@
-import { Bell, CalendarDays, ChevronDown, Coins, Globe, LogOut, Search, Trophy, Wallet } from 'lucide-react';
+import { Bell, CalendarDays, ChevronDown, Globe, LogOut, Search, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '../../i18n';
 import { clubsApi } from '../../services/clubs.service';
 import { competitionsApi, CompetitionsMenuResponse } from '../../services/competitions.service';
-import { Club, ClubNews, TimelineData, User } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { Club, TimelineData, User } from '../../types';
+import { WalletShortcut } from './WalletShortcut';
 import { ClubNewsModal } from '../news/ClubNewsModal';
 import { FederationMenu } from './FederationMenu';
 import { GameSearch } from './GameSearch';
@@ -26,15 +26,16 @@ export function GameTopBar({ club, user, timeline, onLogout }: GameTopBarProps) 
   const [popup, setPopup] = useState<'federation' | 'profile' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false);
-  const [news, setNews] = useState<ClubNews[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [menu, setMenu] = useState<CompetitionsMenuResponse | null>(null);
 
   useEffect(() => {
+    if (newsOpen) return;
     let active = true;
-    clubsApi.getNews(club.id, 1, 15).then(data => {
-      if (active) setNews(data.items ?? []);
+    clubsApi.getNews(club.id, 1, 1).then(data => {
+      if (active) setUnreadCount(data.unreadTotal ?? 0);
     }).catch(() => {
-      if (active) setNews([]);
+      if (active) setUnreadCount(0);
     });
     return () => { active = false; };
   }, [club.id, newsOpen]);
@@ -105,13 +106,10 @@ export function GameTopBar({ club, user, timeline, onLogout }: GameTopBarProps) 
         >
           <Trophy size={16} /> <span>{t('v2.federation')}</span><ChevronDown size={12} />
         </button>
-        <Link to="/finances" className="game-wallet" title={t('navbar.income_tooltip')} aria-label={t('nav.dock.finances')}>
-          <span><Wallet size={15} /> {cash == null ? '—' : formatCurrency(cash)}</span>
-          <span><Coins size={15} /> {gold == null ? '—' : Number(gold).toLocaleString(language)}</span>
-        </Link>
-        <button type="button" className="game-toolbar-button game-notice" title={t('cockpit.alerts')} aria-label={news.length ? t('v2.alertCount', { count: news.length }) : t('cockpit.alerts')} onClick={() => { setPopup(null); setNewsOpen(true); }}>
+        <WalletShortcut cash={cash} gold={gold} />
+        <button type="button" className="game-toolbar-button game-notice" title={t('cockpit.alerts')} aria-label={unreadCount ? t('v2.alertCount', { count: unreadCount }) : t('cockpit.alerts')} onClick={() => { setPopup(null); setNewsOpen(true); }}>
           <Bell size={18} />
-          {news.length > 0 && <i aria-hidden="true">{news.length > 99 ? '99+' : news.length}</i>}
+          {unreadCount > 0 && <i aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</i>}
         </button>
         <button type="button" className="game-toolbar-button game-profile-button" title={user.username} aria-expanded={popup === 'profile'} onClick={() => setPopup(popup === 'profile' ? null : 'profile')}>
           <span className="game-profile-initials">{user.username.slice(0, 2).toUpperCase()}</span>
@@ -131,7 +129,7 @@ export function GameTopBar({ club, user, timeline, onLogout }: GameTopBarProps) 
         </div>
       )}
       <GameSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <ClubNewsModal isOpen={newsOpen} onClose={() => setNewsOpen(false)} newsList={news} />
+      {newsOpen && <ClubNewsModal key={club.id} isOpen={newsOpen} onClose={() => setNewsOpen(false)} clubId={club.id} onUnreadCountChange={setUnreadCount} />}
     </header>
   );
 }

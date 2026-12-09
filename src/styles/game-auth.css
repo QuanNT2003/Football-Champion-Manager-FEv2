@@ -76,3 +76,9 @@
 .app-loading-screen-hud .loading-card-hud h2 { color: var(--game-ink); }
 .app-loading-screen-hud .loading-spinner-row { color: var(--game-muted); }
 
+.game-google-signin { display: grid; gap: 14px; min-width: 0; }
+.game-auth-divider { display: flex; align-items: center; gap: 12px; color: var(--game-muted); font-size: 11px; }
+.game-auth-divider::before, .game-auth-divider::after { content: ''; flex: 1; border-top: 1px solid var(--game-line); }
+.game-google-button { min-width: 0; min-height: 44px; }
+.game-google-button[inert] { opacity: .55; }
+.game-google-note, .game-google-signin > p[role=status] { color: var(--game-muted); font-size: 11px; line-height: 1.6; }

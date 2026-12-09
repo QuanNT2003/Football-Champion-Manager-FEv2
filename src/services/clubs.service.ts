@@ -5,7 +5,8 @@ import {
   StarterTier,
   DashboardData,
   ClubTrophy,
-  ClubNews,
+  ClubNewsPage,
+  ClubNewsReadStatus,
   ClubSquadGroupsResponse,
   ClubMatchItem,
   ClubTransfersResponse,
@@ -36,12 +37,16 @@ export const clubsApi = {
   getClubSeasonHistory: (id: string) => request<ClubSeasonHistoryResponse>(`/clubs/${id}/season-history`),
   getStadium: (id: string) => request<ClubStadiumResponse>(`/clubs/${id}/stadium`),
   getClubStadium: (id: string) => request<ClubStadiumResponse>(`/clubs/${id}/stadium`),
-  getNews: (id: string, page: number = 1, limit: number = 20, newsType?: string, search?: string) => {
+  getNews: (id: string, page: number = 1, limit: number = 20, newsType?: string, search?: string, readStatus: ClubNewsReadStatus = 'all') => {
     let url = `/clubs/${id}/news?page=${page}&limit=${limit}`;
     if (newsType) url += `&newsType=${encodeURIComponent(newsType)}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
-    return request<{ total: number; page: number; limit: number; totalPages: number; items: ClubNews[] }>(url);
+    url += `&readStatus=${readStatus}`;
+    return request<ClubNewsPage>(url);
   },
+
+  markNewsRead: (id: string, newsId: string) =>
+    request<{ id: string; is_read: boolean; read_at: string; unreadTotal: number }>(`/clubs/${id}/news/${newsId}/read`, { method: 'POST' }),
 
   getMyClub: () => request<Club | null>('/clubs/my-club'),
 
@@ -69,4 +74,3 @@ export const clubsApi = {
     request(`/clubs/${clubId}/facilities/${facilityId}/upgrade`, { method: 'POST' }),
   upgradeStadium: (clubId: string) => request(`/clubs/${clubId}/stadium/upgrade`, { method: 'POST' }),
 };
-

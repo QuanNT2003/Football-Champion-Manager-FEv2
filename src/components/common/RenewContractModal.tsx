@@ -1,3 +1,4 @@
+import { NumberInput } from './NumberInput';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { FileCheck, X, Calendar, DollarSign, ArrowRight, Sparkles } from 'lucide-react';
@@ -210,29 +211,15 @@ export const RenewContractModal: React.FC<RenewContractModalProps> = ({
               </span>
             </div>
 
-            <div style={{ position: 'relative' }}>
-              <input
-                type="number"
-                min={100}
-                step={500}
-                value={proposedWage || ''}
-                onChange={(e) => setProposedWage(Math.max(100, Number(e.target.value)))}
-                className="input-text"
-                style={{
-                  width: '100%',
-                  padding: '0.75rem 1rem',
-                  fontSize: '1.15rem',
-                  fontWeight: 800,
-                  color: 'var(--game-gold)',
-                  borderRadius: '10px',
-                  border: '1.5px solid var(--game-line-strong)',
-                }}
-                required
-              />
-              <span style={{ position: 'absolute', right: 12, top: 12, fontSize: '0.88rem', color: 'var(--game-dim)', fontWeight: 700 }}>
-                € / {t('common.week', 'tuần')}
-              </span>
-            </div>
+            <NumberInput
+              min={100}
+              step={500}
+              value={proposedWage || ''}
+              onChange={(e) => setProposedWage(Math.max(100, Number(e.target.value)))}
+              aria-label={t('contract.proposed_weekly_wage', 'Mức lương tuần mới đề xuất:')}
+              suffix={<>€ / {t('common.week', 'tuần')}</>}
+              required
+            />
 
             {/* Quick Adjustment Buttons */}
             <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>

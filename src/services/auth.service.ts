@@ -1,7 +1,25 @@
 import { request } from './client';
 import { User, Club } from '../types';
 
+function storeSession(res: any) {
+  const token = res?.accessToken || res?.access_token || res?.token;
+  if (!token || !res?.user) throw new Error('Invalid authentication response');
+  localStorage.setItem('fc_token', token);
+  localStorage.setItem('fc_user', JSON.stringify(res.user));
+  if (res.user.club) localStorage.setItem('fc_club', JSON.stringify(res.user.club));
+  else localStorage.removeItem('fc_club');
+  return res;
+}
+
 export const authApi = {
+  googleConfig: () => request<{ clientId: string; nonce: string }>('/auth/google/config'),
+
+  googleLogin: async (credential: string, nonce: string, localPassword?: string) => {
+    const res = await request('/auth/google', {
+      method: 'POST', body: JSON.stringify({ credential, nonce, ...(localPassword ? { localPassword } : {}) }),
+    });
+    return storeSession(res);
+  },
   login: async (usernameOrEmail: string, password: string) => {
     const res = await request<any>('/auth/login', {
       method: 'POST',
