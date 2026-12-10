@@ -121,38 +121,11 @@ export const StaffMarketTable: React.FC<StaffMarketTableProps> = ({
             onChange={(e) => onRoleFilterChange(e.target.value)}
             style={{ width: '230px' }}
           >
-            <option value="">{t('staff.role_all', 'Tất cả vai trò & phân loại')}</option>
-            <optgroup label={t('staff.category_all', '4 Nhóm Chuyên Môn')}>
-              <option value="COACH">{t('staff.type_coach', 'Huấn Luyện Viên (Coach)')}</option>
-              <option value="SCOUT">{t('staff.type_scout', 'Tuyển Trạch Viên (Scout)')}</option>
-              <option value="PHYSIO">{t('staff.type_physio', 'Bác Sĩ / Trị Liệu (Physio)')}</option>
-              <option value="DIRECTOR">{t('staff.type_director', 'Giám Đốc / Quản Lý (Director)')}</option>
-            </optgroup>
-            <optgroup label={t('staff.optgroup_coaching', 'Ban Huấn Luyện Đội Một (First Team)')}>
-              <option value="HEAD_COACH">{t('staff.head_coach', 'HLV Trưởng')}</option>
-              <option value="ASSISTANT_COACH">{t('staff.assistant_coach', 'Trợ Lý HLV')}</option>
-              <option value="FITNESS_COACH">{t('staff.fitness_coach', 'HLV Thể Lực')}</option>
-              <option value="GOALKEEPING_COACH">{t('staff.gk_coach', 'HLV Thủ Môn')}</option>
-            </optgroup>
-            <optgroup label={t('staff.optgroup_youth_team', 'Đội Trẻ U21 & Học Viện (Youth Team)')}>
-              <option value="HEAD_COACH_YOUTH">{t('staff.head_coach_youth', 'HLV Trưởng Đội Trẻ U21')}</option>
-              <option value="ASSISTANT_COACH_YOUTH">{t('staff.assistant_coach_youth', 'Trợ Lý HLV Đội Trẻ U21')}</option>
-              <option value="YOUTH_DIRECTOR">{t('staff.youth_director', 'Giám Đốc Đào Tạo Trẻ')}</option>
-            </optgroup>
-            <optgroup label={t('staff.optgroup_scouting', 'Tuyển Trạch (Scouting)')}>
-              <option value="HEAD_SCOUT">{t('staff.head_scout', 'Trưởng Ban Tuyển Trạch')}</option>
-              <option value="SCOUT">{t('staff.scout', 'Tuyển Trạch Viên')}</option>
-            </optgroup>
-            <optgroup label={t('staff.optgroup_medical', 'Y Tế & Thể Trạng (Medical)')}>
-              <option value="CHIEF_PHYSIO">{t('staff.chief_physio', 'Trưởng Ban Y Tế')}</option>
-              <option value="PHYSIO">{t('staff.physio', 'Bác Sĩ / Trị Liệu')}</option>
-            </optgroup>
-            <optgroup label={t('staff.optgroup_director', 'Ban Giám Đốc (Board & Directors)')}>
-              <option value="TECHNICAL_DIRECTOR">{t('staff.technical_director', 'Giám Đốc Kỹ Thuật')}</option>
-              <option value="SCOUT_DIRECTOR">{t('staff.scout_director', 'Giám Đốc Tuyển Trạch')}</option>
-              <option value="PHYSIO_DIRECTOR">{t('staff.physio_director', 'Giám Đốc Y Tế')}</option>
-              <option value="FINANCIAL_DIRECTOR">{t('staff.financial_director', 'Giám Đốc Tài Chính')}</option>
-            </optgroup>
+            <option value="">{t('staff.role_all', 'Tất cả vai trò')}</option>
+            <option value="COACH">{t('staff.type_coach', 'Huấn Luyện Viên')}</option>
+            <option value="SCOUT">{t('staff.type_scout', 'Tuyển Trạch Viên')}</option>
+            <option value="PHYSIO">{t('staff.type_physio', 'Bác Sĩ / Trị Liệu')}</option>
+            <option value="DIRECTOR">{t('staff.type_director', 'Giám Đốc / Quản Lý')}</option>
           </select>
 
           {/* 3. Search submit button */}
