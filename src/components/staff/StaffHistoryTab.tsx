@@ -12,7 +12,7 @@ export const StaffHistoryTab: React.FC<Props> = ({ detail, formatMoney }) => {
   const formatDate = (dateStr?: string | null) => {
     if (!dateStr) return t('staff.current_role');
     const d = new Date(dateStr);
-    return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
   };
 
   const { t } = useTranslation();

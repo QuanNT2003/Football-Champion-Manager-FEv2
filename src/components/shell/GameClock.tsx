@@ -2,7 +2,7 @@ import { Clock3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const clockFormat = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC',
 });
 
 export function GameClock({ title }: { title: string }) {

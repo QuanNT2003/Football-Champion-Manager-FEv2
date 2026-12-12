@@ -103,7 +103,7 @@ export const ClubMatchesTab: React.FC<Props> = ({
                 <React.Fragment key={m.id}>
                   {showDayHeader && (
                     <div className="fixture-section-label" style={{ margin: '14px 0 8px' }}>
-                      <span>Day {m.season_day} · {m.match_date?.slice(0, 10)} (UTC+7)</span>
+                      <span>Day {m.season_day} · {m.match_date?.slice(0, 10)} (UTC+0)</span>
                     </div>
                   )}
 

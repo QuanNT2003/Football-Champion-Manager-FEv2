@@ -1,0 +1,31 @@
+const paths: Record<string, string> = {
+  STANDARD: 'M11 7 5 11l3 5 3-2v12h10V14l3 2 3-5-6-4c0 5-10 5-10 0Z',
+  POACHER: 'M16 4v6m0 12v6M4 16h6m12 0h6M11 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
+  ADVANCED_FORWARD: 'M7 26 23 10M14 10h9v9M6 16l8-8',
+  TARGET_MAN: 'M7 8h18v16H7ZM11 4v8m10-8v8M11 20h10m-5-5v10',
+  FALSE_NINE: 'M23 6v12c0 5-14 5-14 0v-6m-4 4 4-4 4 4M18 6h10',
+  PRESSING_FORWARD: 'M5 8l8 8-8 8m22-16-8 8 8 8M16 5v7m0 8v7',
+  SHADOW_STRIKER: 'M6 24 18 12m-8 0h8v8m-2 6 10-10m-6 0h6v6',
+  ADVANCED_PLAYMAKER: 'M16 26V8m-5 5 5-5 5 5M16 19 5 10m0 6v-6h6m5 9 11-9m-6 0h6v6',
+  DEEP_LYING_PLAYMAKER: 'M16 27V17M16 17 5 7m0 6V7h6m5 10L27 7m-6 0h6v6M11 27h10',
+  WIDE_PLAYMAKER: 'M5 26V6h8m-4 4 4-4-4-4M5 20l20-8m-6-2 6 2-2 6',
+  ANCHOR_MAN: 'M16 4v19m-6-13h12M6 17c0 13 20 13 20 0M3 20l3-3 3 3m14 0 3-3 3 3',
+  BALL_WINNING_MIDFIELDER: 'M16 4 5 9v8c0 7 11 11 11 11s11-4 11-11V9ZM10 17l4 4 8-9',
+  BOX_TO_BOX: 'M9 5v22m-4-5 4 5 4-5M23 27V5m-4 5 4-5 4 5',
+  MEZZALA: 'M6 26V16c0-7 10-10 20-10m-5-3 5 3-3 5M6 26h7',
+  TRADITIONAL_WINGER: 'M7 27V5m-4 5 4-5 4 5m-4 7c0-6 10-5 18-5m-5-4 5 4-5 4',
+  INVERTED_WINGER: 'M5 26V15c0-7 8-10 20-10M5 24l20-9m-7-2 7 2-3 7',
+  ATTACKING_FULLBACK: 'M7 27V5m-4 5 4-5 4 5M16 27V15m-4 4 4-4 4 4m4-14v12',
+  COMPLETE_WINGBACK: 'M7 27V5m-4 5 4-5 4 5M25 5v22m-4-5 4 5 4-5M7 16h18',
+  BALL_PLAYING_DEFENDER: 'M16 4 5 9v8c0 7 11 11 11 11s11-4 11-11V9ZM16 22V10m-4 4 4-4 4 4',
+  NO_NONSENSE_CB: 'M16 4 5 9v8c0 7 11 11 11 11s11-4 11-11V9ZM11 12l10 10m0-10L11 22',
+  SWEEPER_LIBERO: 'M5 24c4-12 18-12 22 0M16 26V5m-5 5 5-5 5 5',
+  SHOT_STOPPER: 'M5 26V7h22v19M11 21l5-7 5 7M16 14v-3',
+  SWEEPER_KEEPER: 'M5 26V7h22v19M16 26V13m-5 5 5-5 5 5',
+  COMMANDING_KEEPER: 'M5 26V7h22v19M10 20l-2-5 5 2 3-7 3 7 5-2-2 5Z',
+};
+
+/** Hand-drawn pitch symbols, shared by the mode button, player tokens and role picker. */
+export function PlayStyleIcon({ role = 'STANDARD', size = 28 }: { role?: string; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[role] || paths.STANDARD} /></svg>;
+}

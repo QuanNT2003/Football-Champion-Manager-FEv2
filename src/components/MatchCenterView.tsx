@@ -80,7 +80,7 @@ export const MatchCenterView: React.FC<Props> = ({ club, timeline, matches: init
           const finished = isMatchFinished(match.status);
           const mine = match.homeClub?.id === club?.id || match.awayClub?.id === club?.id;
           return <React.Fragment key={match.id}>
-            {newDay && <div className="fixture-section-label" role="presentation"><span>{t('common.day')} {match.season_day} · {match.match_date?.slice(0, 10)} (UTC+7)</span></div>}
+            {newDay && <div className="fixture-section-label" role="presentation"><span>{t('common.day')} {match.season_day} · {match.match_date?.slice(0, 10)} (UTC+0)</span></div>}
             <article role="listitem"><MatchPreviewLink matchId={match.id} initialMatch={match} onSimulateMatch={onSimulateMatch} onMatchSimulated={async () => { await loadMatches(); await onMatchSimulated?.(); }} className={`match-result-card${mine ? ' my-match' : ''}`}>
               <div className="match-result-card-meta"><span><Trophy size={13} />{comp(match.competitionSeason?.name || match.stage?.name || '')}{match.round?.name ? ` · ${round(match.round.name)}` : ''}</span><small>{finished ? t('matches.finished') : <><Clock size={12} />{formatKickoffTime(match.kickoff_time)}</>}</small></div>
               <div className="fixture-card-matchup">

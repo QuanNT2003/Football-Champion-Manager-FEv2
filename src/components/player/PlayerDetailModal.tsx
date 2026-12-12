@@ -70,6 +70,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const detail = loadedDetail && String(loadedDetail.id) === String(player.id) ? loadedDetail : null;
   const [loading, setLoading] = useState<boolean>(true);
   const [profileError, setProfileError] = useState(false);
+  const [profileRevision, setProfileRevision] = useState(0);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [isMovingSquad, setIsMovingSquad] = useState<boolean>(false);
 
@@ -109,6 +110,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
         )
       );
 
+  const canViewConfidential = isOwnClub || Boolean(detail?.can_view_confidential);
+
   // Kiểm tra cầu thủ có đang trong diện chuyển nhượng (bán / mượn / tự do) không
   const isTransferListed = Boolean(
     (player as any).is_transfer_listed ||
@@ -134,16 +137,16 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const [activeTab, setActiveTab] = useState<NonNullable<Props['initialTab']>>(() => {
     if (initialTab === 'edit') return isOwnClub ? 'edit' : 'skills';
     if (initialTab === 'status') {
-      return isOwnClub ? 'status' : 'skills';
+      return canViewConfidential ? 'status' : 'skills';
     }
     if (initialTab === 'offer') {
       return isEligibleForOffer ? 'offer' : 'skills';
     }
     if (initialTab === 'contract') {
-      return isOwnClub ? 'contract' : 'skills';
+      return canViewConfidential ? 'contract' : 'skills';
     }
     if (initialTab === 'injuries') {
-      return isOwnClub ? 'injuries' : 'skills';
+      return canViewConfidential ? 'injuries' : 'skills';
     }
     return initialTab || 'skills';
   });
@@ -158,33 +161,33 @@ export const PlayerDetailModal: React.FC<Props> = ({
     } else if (initialTab) {
       if (initialTab === 'edit' && !isOwnClub) {
         setActiveTab('skills');
-      } else if (initialTab === 'status' && !isOwnClub) {
+      } else if (initialTab === 'status' && !canViewConfidential) {
         setActiveTab('skills');
-      } else if (initialTab === 'contract' && !isOwnClub) {
+      } else if (initialTab === 'contract' && !canViewConfidential) {
         setActiveTab('skills');
-      } else if (initialTab === 'injuries' && !isOwnClub) {
+      } else if (initialTab === 'injuries' && !canViewConfidential) {
         setActiveTab('skills');
       } else {
         setActiveTab(initialTab);
       }
     }
-  }, [initialTab, isEligibleForOffer, isOwnClub]);
+  }, [initialTab, isEligibleForOffer, isOwnClub, canViewConfidential]);
 
   useEffect(() => {
     if (activeTab === 'edit' && !isOwnClub) setActiveTab('skills');
-    if (activeTab === 'status' && !isOwnClub) {
+    if (activeTab === 'status' && !canViewConfidential) {
       setActiveTab('skills');
     }
     if (activeTab === 'offer' && !isEligibleForOffer) {
       setActiveTab('skills');
     }
-    if (activeTab === 'contract' && !isOwnClub) {
+    if (activeTab === 'contract' && !canViewConfidential) {
       setActiveTab('skills');
     }
-    if (activeTab === 'injuries' && !isOwnClub) {
+    if (activeTab === 'injuries' && !canViewConfidential) {
       setActiveTab('skills');
     }
-  }, [isEligibleForOffer, isOwnClub, activeTab]);
+  }, [isEligibleForOffer, isOwnClub, canViewConfidential, activeTab]);
 
   // Offer State
   const handleProfileSaved = (result: PlayerEditResult) => {
@@ -455,7 +458,14 @@ export const PlayerDetailModal: React.FC<Props> = ({
     return () => {
       isMounted = false;
     };
-  }, [player.id, currentClubId]);
+  }, [player.id, currentClubId, profileRevision]);
+
+  useEffect(() => {
+    if (!detail?.scouting_expires_at || !detail.server_time) return;
+    const delay = Math.max(0, Date.parse(detail.scouting_expires_at) - Date.parse(detail.server_time));
+    const timer = window.setTimeout(() => { setDetail(null); setProfileRevision(value => value + 1); }, Math.min(delay + 20, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [detail?.scouting_expires_at, detail?.server_time]);
 
   // Navigate to previous / next player in squad
   const currentIndex = playersList.findIndex((p) => p.id === player.id);
@@ -517,7 +527,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const pWorth = formatCurrency(pMarketValue);
 
   const pWeeklyWage = detail?.weekly_wage ?? (isOwnClub && player.contract?.salary ? Number(player.contract.salary) : null);
-  const pWages = isOwnClub
+  const pWages = canViewConfidential
     ? (pWeeklyWage && pWeeklyWage > 0 
         ? `${formatCurrency(pWeeklyWage)} ${t('player_modal.per_week', '/ tuần')}` 
         : (detail?.weekly_wages_display || t('player_modal.no_contract', 'Chưa ký HĐ')))
@@ -827,6 +837,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
             <PlayerAvailabilityPanel player={player} detail={detail} loading={loading} />
             {/* Tabs Navigation Header */}
             <div className="pm-tabs-bar">
+              {!isOwnClub && canViewConfidential && detail?.scouting_expires_at && <span className="pm-scouting-access" role="status" style={{ padding: '10px', fontSize: '12px', color: 'var(--game-accent)' }}>{t('scouting.modalAccess')} {new Date(detail.scouting_expires_at).toLocaleString()}</span>}
               {isOwnClub && activeTab === 'edit' && (
                 <button type="button" className="pm-tab-btn active" onClick={() => setActiveTab('edit')}>
                   <Edit2 size={15} /><span>{t('player_edit.title')}</span>
@@ -839,7 +850,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                 <Star size={15} />
                 <span>{t('player.tab_skills')}</span>
               </button>
-              {isOwnClub && (
+              {canViewConfidential && (
                 <button
                   className={`pm-tab-btn ${activeTab === 'status' ? 'active' : ''}`}
                   onClick={() => setActiveTab('status')}
@@ -869,7 +880,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                 <Coins size={15} />
                 <span>{t('player.tab_transfers')}</span>
               </button>
-              {isOwnClub && (
+              {canViewConfidential && (
                 <button
                   className={`pm-tab-btn ${activeTab === 'injuries' ? 'active' : ''}`}
                   onClick={() => setActiveTab('injuries')}
@@ -878,7 +889,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   <span>{t('player.tab_injuries')}</span>
                 </button>
               )}
-              {isOwnClub && (
+              {canViewConfidential && (
                 <button
                   className={`pm-tab-btn ${activeTab === 'contract' ? 'active' : ''}`}
                   onClick={() => setActiveTab('contract')}
@@ -921,7 +932,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                     />
                   )}
 
-                  {isOwnClub && activeTab === 'status' && (
+                  {canViewConfidential && activeTab === 'status' && (
                     <PlayerStatusTab detail={detail} />
                   )}
 
@@ -941,7 +952,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   )}
 
                   {/* TAB 5: INJURIES (CHỈ HIỂN THỊ KHI LÀ CLB CHỦ QUẢN) */}
-                  {isOwnClub && activeTab === 'injuries' && (
+                  {canViewConfidential && activeTab === 'injuries' && (
                     <PlayerInjuriesTab detail={detail} />
                   )}
 
@@ -971,7 +982,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                     />
                   )}
                   {/* TAB 7: CONTRACT (CHỈ HIỂN THỊ VỚI CẦU THỦ THUỘC CLB CHỦ QUẢN) */}
-                  {activeTab === 'contract' && isOwnClub && (
+                  {activeTab === 'contract' && canViewConfidential && (
                     <PlayerContractTab
                       player={player}
                       detail={detail}

@@ -1,0 +1,44 @@
+.scouting-view { display: grid; gap: 22px; padding: 24px; color: var(--game-ink); }
+.scouting-heading, .scouting-section-heading, .scouting-start, .scouting-filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.scouting-heading h2 { margin: 8px 0; font-size: clamp(24px, 3vw, 34px); }
+.scouting-heading p, .scouting-panel p { color: var(--game-muted); font-size: 13px; line-height: 1.7; margin: 6px 0; }
+.scouting-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--game-accent); }
+.scouting-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 14px; color: var(--game-ink); background: var(--game-raised); border: 1px solid var(--game-line); border-radius: 8px; font: inherit; font-size: 12px; cursor: pointer; text-decoration: none; }
+.scouting-button:hover:not(:disabled) { border-color: var(--game-accent); }
+.scouting-button:disabled { opacity: .45; cursor: not-allowed; }
+.scouting-primary { background: var(--game-accent); color: #10200e; font-weight: 750; flex-shrink: 0; }
+.scouting-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--game-line); border-radius: 12px; overflow: hidden; background: var(--game-surface); }
+.scouting-stats > div { display: grid; gap: 12px; padding: 20px; border-right: 1px solid var(--game-line); }
+.scouting-stats > div:last-child { border: 0; }
+.scouting-stats span, .scouting-stats small, .scouting-section-heading > span { color: var(--game-muted); font-size: 12px; font-weight: 400; }
+.scouting-stats strong { font-size: 29px; font-variant-numeric: tabular-nums; }
+.scouting-panel { padding: 22px; border: 1px solid var(--game-line); background: var(--game-surface); border-radius: 12px; min-width: 0; }
+.scouting-section-heading { margin-bottom: 20px; }
+.scouting-section-heading h3 { display: flex; align-items: center; gap: 9px; font-size: 18px; margin: 0; }
+.scouting-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.scouting-form label { display: grid; gap: 8px; font-size: 12px; color: var(--game-muted); }
+.scouting-form input, .scouting-form select { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--game-line); border-radius: 8px; padding: 11px; background: var(--game-input); color: var(--game-ink); font: inherit; font-size: 13px; }
+.scouting-filter-summary { padding: 16px 0; font-size: 12px; flex-wrap: wrap; }
+.scouting-coach { border: 1px solid var(--game-line); border-radius: 9px; padding: 16px; background: var(--game-raised); }
+.scouting-coach h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; }
+.scouting-needs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.scouting-start { border-top: 1px solid var(--game-line); margin-top: 20px; padding-top: 14px; }
+.scouting-start p { max-width: 700px; }
+.scouting-note, .scouting-error { border: 1px solid var(--game-gold-line); background: var(--game-gold-soft); border-radius: 8px; padding: 12px; }
+.scouting-note a { color: var(--game-accent); }
+.scouting-active > div { display: flex; gap: 14px; align-items: center; }
+.scouting-active progress { width: 100%; height: 9px; margin: 18px 0 8px; accent-color: var(--game-accent); }
+.scouting-table-scroll { overflow-x: auto; }
+.scouting-table-scroll table { width: 100%; min-width: 740px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.scouting-table-scroll th { padding: 10px 12px; color: var(--game-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.scouting-table-scroll td { padding: 15px 12px; border-top: 1px solid var(--game-line); vertical-align: middle; }
+.scouting-table-scroll td small { display: block; color: var(--game-muted); font-size: 11px; margin: 5px 0; }
+.scouting-player { background: none; border: none; color: var(--game-ink); font: inherit; font-weight: 700; padding: 0; cursor: pointer; text-align: left; }
+.scouting-player:hover { color: var(--game-accent); }
+.scouting-ovr { display: inline-grid; place-items: center; background: var(--game-accent-soft); color: var(--game-accent); border-radius: 6px; width: 38px; height: 38px; font-size: 17px; }
+.scouting-match, .scouting-miss, .scouting-locked { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.scouting-match { color: var(--game-success); }.scouting-miss { color: var(--game-gold); }.scouting-locked { color: var(--game-muted); }
+.scouting-empty { padding: 40px 20px; text-align: center; color: var(--game-muted); }.scouting-empty svg { margin: auto; }.scouting-empty h4 { color: var(--game-ink); }
+.scouting-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; font-size: 12px; }
+.scouting-view :focus-visible { outline: 2px solid var(--game-accent); outline-offset: 3px; }
+@media (max-width: 800px) { .scouting-view { padding: 16px; }.scouting-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }.scouting-stats > div { border-bottom: 1px solid var(--game-line); }.scouting-heading, .scouting-start { align-items: flex-start; flex-direction: column; }.scouting-form { grid-template-columns: 1fr; }.scouting-panel { padding: 16px; }.scouting-section-heading { align-items: flex-start; flex-wrap: wrap; } }

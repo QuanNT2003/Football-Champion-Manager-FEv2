@@ -1,7 +1,10 @@
 import { request } from './client';
-import { Player } from '../types';
+import { Player, PlayerPlayStyle } from '../types';
 
 export const playersApi = {
+  getPlayStyles: (positionId?: string) => request<PlayerPlayStyle[]>(
+    `/players/play-styles${positionId ? `?positionId=${encodeURIComponent(positionId)}` : ''}`,
+  ),
   getPlayers: (page: number = 1, limit: number = 20, search?: string, clubId?: string) => {
     let url = `/players?page=${page}&limit=${limit}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;

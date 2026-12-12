@@ -17,6 +17,7 @@ import { Loader2 } from 'lucide-react';
 import { useTranslation } from './i18n';
 
 const AcademyView = lazy(() => import('./components/AcademyView').then(module => ({ default: module.AcademyView })));
+const ScoutingView = lazy(() => import('./components/ScoutingView').then(module => ({ default: module.ScoutingView })));
 const SquadView = lazy(() => import('./components/SquadView').then(module => ({ default: module.SquadView })));
 const TacticsView = lazy(() => import('./components/TacticsView').then(module => ({ default: module.TacticsView })));
 const MatchCenterView = lazy(() => import('./components/MatchCenterView').then(module => ({ default: module.MatchCenterView })));
@@ -300,6 +301,7 @@ export function App() {
           path="/academy"
           element={club && <AcademyView key={`${club.id}:${timeline?.season?.id ?? ''}`} clubId={club.id} seasonId={timeline?.season?.id} onSelectPlayer={setSelectedPlayer} onSquadChanged={refreshClubData} />}
         />
+        <Route path="/scouting" element={club && <ScoutingView key={club.id} clubId={club.id} onSelectPlayer={setSelectedPlayer} />} />
         <Route
           path="/staff"
           element={

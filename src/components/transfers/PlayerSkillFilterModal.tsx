@@ -33,6 +33,7 @@ export interface SkillFilterValues {
 }
 
 interface PlayerSkillFilterModalProps {
+  hideStatus?: boolean;
   isOpen: boolean;
   onClose: () => void;
   filterOptions: FilterOptionsResponse | null;
@@ -147,6 +148,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   currentValues,
   onApply,
   onReset,
+  hideStatus = false,
 }) => {
   const { t } = useTranslation();
 
@@ -469,7 +471,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
             </div>
 
             {/* Status Pills */}
-            <div style={{ marginBottom: '1.1rem' }}>
+            <div style={{ marginBottom: '1.1rem', display: hideStatus ? 'none' : undefined }}>
               <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--game-muted)', display: 'block', marginBottom: '0.45rem' }}>
                 {t('skill_modal.status_label', 'Tình trạng chuyển nhượng')}:
               </label>

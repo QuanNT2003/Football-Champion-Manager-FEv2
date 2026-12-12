@@ -26,3 +26,11 @@
 .pm-status-row meter::-moz-meter-bar { background: var(--status-color); border-radius: 1px; }
 .pm-status-note { margin: 0; color: var(--game-dim); font-size: 11px; line-height: 1.6; }
 .pm-status-national-duty { margin: 0; padding: 9px 12px; border-left: 2px solid var(--game-info); color: var(--game-info); background: var(--game-info-soft); font-size: 12px; }
+.pm-status-playing-profile { padding-top: 14px; border-top: 1px solid var(--game-line); }
+.pm-status-styles { display: grid; gap: 12px; margin: 0; padding: 12px; }
+.pm-status-styles > div { display: grid; gap: 4px; }
+.pm-status-styles dt { color: var(--game-muted); font-size: 11px; }
+.pm-status-styles dd { margin: 0; color: var(--game-ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pm-status-habits { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px; list-style: none; }
+.pm-status-habits li { max-width: 100%; padding: 6px 9px; border: 1px solid var(--game-line); border-radius: 4px; background: var(--game-raised); color: var(--game-ink); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.pm-status-profile-empty { margin: 0; padding: 12px; color: var(--game-muted); font-size: 12px; line-height: 1.6; }

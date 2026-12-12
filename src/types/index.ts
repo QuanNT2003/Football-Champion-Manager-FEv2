@@ -688,9 +688,32 @@ export interface PlayerInjuriesData {
   history: PlayerInjuryItem[];
 }
 
+export type PlayerHabitCode =
+  | 'shoots_distance' | 'places_shots' | 'first_time_shots'
+  | 'killer_balls' | 'dictates_tempo' | 'switches_play'
+  | 'cuts_inside' | 'hugs_touchline' | 'beats_offside' | 'comes_deep'
+  | 'dives_into_tackles' | 'tight_marking';
+
+export interface PlayerPlayStyle {
+  id: number;
+  code: string;
+  name: string;
+  name_vi: string;
+  position_codes: string[];
+}
+
+export type PlayerTacticsData = {
+  primary_style_id: number;
+  secondary_style_id: number | null;
+} & Partial<Record<PlayerHabitCode, number | boolean | null>>;
+
 export interface PlayerDetailData extends Player {
+  play_styles?: PlayerPlayStyle[];
+  tactics?: PlayerTacticsData | null;
   is_own_club?: boolean;
   can_view_confidential?: boolean;
+  scouting_expires_at?: string | null;
+  server_time?: string;
   is_on_loan?: boolean;
   on_loan?: {
     is_loan: boolean;

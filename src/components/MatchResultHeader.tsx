@@ -44,7 +44,7 @@ export function MatchResultHeader({ match, pending = false }: { match: Match; pe
     </div>}
     <div className="match-result-metadata">
       <span><CalendarDays size={14} />{match.match_date?.slice(0, 10)} · {t('common.day')} {match.season_day}</span>
-      <span><Clock size={14} />{formatKickoffTime(match.kickoff_time)} · UTC+7</span>
+      <span><Clock size={14} />{formatKickoffTime(match.kickoff_time)} · UTC+0</span>
       {stadium && <span><MapPin size={14} />{stadium}</span>}
       {finished && match.attendance != null && <span><Users size={14} />{match.attendance.toLocaleString()}</span>}
     </div>

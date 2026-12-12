@@ -47,7 +47,7 @@ export function MatchdayCard({ club, next, last, onMatchSimulated }: {
             <div className="game-kickoff">
               <span>VS</span>
               <strong>{kickoff}</strong>
-              <small>{t('common.day')} {next.season_day} · UTC+7</small>
+              <small>{t('common.day')} {next.season_day} · UTC+0</small>
             </div>
             <MatchTeam team={away} venue={t('common.away')} />
           </div>

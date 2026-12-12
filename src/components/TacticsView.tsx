@@ -8,15 +8,18 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Club, Formation, FormationPosition, Player } from '../types';
 import { tacticsApi } from '../services/tactics.service';
 import { transfersApi } from '../services/transfers.service';
+import { PlayStyleIcon } from './tactics/PlayStyleIcon';
+import { useLineupDrag } from './tactics/useLineupDrag';
+import { locationKey, moveLineupPlayer, type LineupLocation } from '../utils/lineupMove';
+import { DEFAULT_POSITION_ROLE, landscapeCoordinates, nextPlayerDuty, nextPlayerRole, readPositionRoles, remapPositionRoles, tacticalPlayerName, type PositionRoles } from '../utils/tacticalRoles';
+import './TacticsView.css';
 import {
   Sliders,
   Save,
   Compass,
   CheckCircle2,
   Zap,
-  ArrowUpDown,
   X,
-  UserCheck,
   UserX,
   Shield,
   Sparkles,
@@ -28,6 +31,9 @@ import {
   AlertCircle,
   Plus,
   Users,
+  ArrowUp,
+  ArrowDown,
+  Minus,
 } from 'lucide-react';
 
 interface Props {
@@ -74,7 +80,7 @@ export const TacticsView: React.FC<Props> = ({
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
-      timeZone: 'Asia/Ho_Chi_Minh',
+      timeZone: 'UTC',
     }).format(d);
   };
 
@@ -101,12 +107,14 @@ export const TacticsView: React.FC<Props> = ({
 
   // Lineup assignment map: formation_position_id -> Player (11 đá chính)
   const [lineupMap, setLineupMap] = useState<Record<string, Player | null>>({});
+  const [positionRoles, setPositionRoles] = useState<PositionRoles>({});
+  const [rolesMode, setRolesMode] = useState(false);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
+  const [dutyDirections, setDutyDirections] = useState<Record<string, 1 | -1>>({});
 
   // 9 slot ghế dự bị (SUB 1 .. SUB 9)
   const [substitutes, setSubstitutes] = useState<(Player | null)[]>(() => Array(9).fill(null));
 
-  // Tab đang chọn bên cột phải: 'BENCH' (9 ghế) hoặc 'RESERVES' (ngoài danh sách)
-  const [activeRightTab, setActiveRightTab] = useState<'BENCH' | 'RESERVES'>('BENCH');
   // Tuyến đội đang xem/chỉnh sửa: 'FIRST_TEAM' (Đội 1) hoặc 'YOUTH_U21' (Đội trẻ U21)
   const [activeSquadTab, setActiveSquadTab] = useState<'FIRST_TEAM' | 'YOUTH_U21'>('FIRST_TEAM');
 
@@ -139,9 +147,6 @@ export const TacticsView: React.FC<Props> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<string>('');
-
-  // Reserves filter
-  const [reserveFilter, setReserveFilter] = useState<'ALL' | 'GK' | 'DEF' | 'MID' | 'FWD'>('ALL');
 
   // Load Formations and Saved Club Tactic from DB
   useEffect(() => {
@@ -192,6 +197,9 @@ export const TacticsView: React.FC<Props> = ({
 
           // Nạp 11 vị trí đá chính từ club_tactic_positions
           const savedPositions = tacticRes.club_tactic_positions || [];
+          setPositionRoles(readPositionRoles(savedPositions));
+          setDutyDirections({});
+          setEditingSlotId(null);
           const newLineup: Record<string, Player | null> = {};
 
           savedPositions.forEach((pos: any) => {
@@ -300,21 +308,9 @@ export const TacticsView: React.FC<Props> = ({
   }, [substitutes]);
 
   // Danh sách cầu thủ ngoài danh sách đăng ký (Reserves)
-  const reservePlayers = useMemo(() => {
-    const list = squadPlayers.filter(
+  const reservePlayers = useMemo(() => squadPlayers.filter(
       (p) => !startingPlayerIds.has(p.id.toString()) && !benchPlayerIds.has(p.id.toString())
-    );
-
-    if (reserveFilter === 'ALL') return list;
-    return list.filter((p) => {
-      const posCode = getPlayerPos(p).toUpperCase();
-      if (reserveFilter === 'GK') return posCode.includes('GK');
-      if (reserveFilter === 'DEF') return posCode.includes('B') || posCode.includes('CB');
-      if (reserveFilter === 'MID') return posCode.includes('M') || posCode.includes('DM') || posCode.includes('AM');
-      if (reserveFilter === 'FWD') return posCode.includes('W') || posCode.includes('ST') || posCode.includes('CF');
-      return true;
-    });
-  }, [squadPlayers, startingPlayerIds, benchPlayerIds, reserveFilter]);
+    ), [squadPlayers, startingPlayerIds, benchPlayerIds]);
 
   // Tự động điền vị trí đá chính nếu slot trống khi đổi formation hoặc nạp player
   useEffect(() => {
@@ -353,8 +349,15 @@ export const TacticsView: React.FC<Props> = ({
   }, [squadPlayers, currentFormation]);
 
   // When user switches formation
-  const handleFormationChange = (newFormationId: string) => {
-    if (newFormationId === selectedFormationId) return;
+  const handleFormationChange = (newFormationId: string, coachRoles?: PositionRoles) => {
+    if (newFormationId === selectedFormationId) {
+      if (coachRoles) {
+        setPositionRoles(coachRoles);
+        setDutyDirections({}); setEditingSlotId(null); setSwapTarget(null);
+        setIsModified(true); setShowFormationModal(false);
+      }
+      return;
+    }
 
     const newForm = formations.find((f) => f.id.toString() === newFormationId);
     if (!newForm?.formation_positions) {
@@ -384,6 +387,9 @@ export const TacticsView: React.FC<Props> = ({
     });
 
     setLineupMap(newLineup);
+    setPositionRoles(coachRoles || remapPositionRoles(currentFormation?.formation_positions || [], newForm.formation_positions, positionRoles));
+    setDutyDirections({});
+    setEditingSlotId(null);
     setSelectedFormationId(newFormationId);
     setSwapTarget(null);
     setIsModified(true);
@@ -394,182 +400,34 @@ export const TacticsView: React.FC<Props> = ({
   // LOGIC HOÁN ĐỔI & THAY NGƯỜI TOÀN DIỆN (SWAP & SUBSTITUTE ENGINE)
   // =========================================================================
 
-  // 1. Click vào vị trí đá chính (Starter Slot)
+  const applyLineupMove = (from: LineupLocation, to: LineupLocation) => {
+    const next = moveLineupPlayer(lineupMap, substitutes, squadPlayers, startingSlots.map(slot => String(slot.id)), from, to);
+    if (!next) return;
+    setLineupMap(next.lineup);
+    setSubstitutes(next.bench);
+    setSwapTarget(null);
+    setIsModified(true);
+  };
+
+  const keyboardLocation = (target: SwapTarget): LineupLocation => target.type === 'STARTER'
+    ? { type: 'STARTER', slotId: target.slotId } : target.type === 'BENCH'
+      ? { type: 'BENCH', index: target.index } : { type: 'RESERVE', playerId: String(target.player.id) };
+
+  const selectForKeyboard = (target: SwapTarget) => {
+    if (rolesMode || loading || saving) return;
+    if (!swapTarget) { if (target.player) setSwapTarget(target); return; }
+    const from = keyboardLocation(swapTarget), to = keyboardLocation(target);
+    if (locationKey(from) === locationKey(to)) { setSwapTarget(null); return; }
+    if (from.type === 'RESERVE' && to.type === 'RESERVE') { setSwapTarget(target); return; }
+    applyLineupMove(from, to);
+  };
+
   const handleStarterClick = (slotId: string) => {
-    const currentPlayer = lineupMap[slotId] || null;
-
-    if (!swapTarget) {
-      setSwapTarget({ type: 'STARTER', slotId, player: currentPlayer });
-      return;
-    }
-
-    // Nếu click lại chính nó -> Hủy chọn
-    if (swapTarget.type === 'STARTER' && swapTarget.slotId === slotId) {
-      setSwapTarget(null);
-      return;
-    }
-
-    // TH1: STARTER <-> STARTER (Đổi 2 vị trí đá chính)
-    if (swapTarget.type === 'STARTER') {
-      const playerA = swapTarget.player;
-      const playerB = currentPlayer;
-      setLineupMap((prev) => ({
-        ...prev,
-        [swapTarget.slotId]: playerB,
-        [slotId]: playerA,
-      }));
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // TH2: BENCH <-> STARTER (Thay người từ ghế dự bị vào sân)
-    if (swapTarget.type === 'BENCH') {
-      const benchPlayer = swapTarget.player;
-      const starterPlayer = currentPlayer;
-
-      // Cầu thủ dự bị lên đá chính
-      setLineupMap((prev) => ({
-        ...prev,
-        [slotId]: benchPlayer,
-      }));
-
-      // Cầu thủ đá chính chuyển sang ghế dự bị
-      setSubstitutes((prev) => {
-        const next = [...prev];
-        next[swapTarget.index] = starterPlayer;
-        return next;
-      });
-
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // TH3: RESERVE <-> STARTER (Đưa cầu thủ ngoài danh sách vào đá chính)
-    if (swapTarget.type === 'RESERVE') {
-      const reservePlayer = swapTarget.player;
-      setLineupMap((prev) => ({
-        ...prev,
-        [slotId]: reservePlayer,
-      }));
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
+    if (rolesMode) { cyclePositionDuty(slotId); setSwapTarget(null); return; }
+    selectForKeyboard({ type: 'STARTER', slotId, player: lineupMap[slotId] || null });
   };
-
-  // 2. Click vào ghế dự bị (Bench Slot)
-  const handleBenchClick = (index: number) => {
-    const currentSub = substitutes[index] || null;
-
-    if (!swapTarget) {
-      if (currentSub) {
-        setSwapTarget({ type: 'BENCH', index, player: currentSub });
-      }
-      return;
-    }
-
-    // Nếu click lại chính nó -> Hủy chọn
-    if (swapTarget.type === 'BENCH' && swapTarget.index === index) {
-      setSwapTarget(null);
-      return;
-    }
-
-    // TH1: STARTER <-> BENCH (Thay người từ sân ra ghế dự bị)
-    if (swapTarget.type === 'STARTER') {
-      const starterPlayer = swapTarget.player;
-      const benchPlayer = currentSub;
-
-      setLineupMap((prev) => ({
-        ...prev,
-        [swapTarget.slotId]: benchPlayer,
-      }));
-
-      setSubstitutes((prev) => {
-        const next = [...prev];
-        next[index] = starterPlayer;
-        return next;
-      });
-
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // TH2: BENCH <-> BENCH (Đổi thứ tự 2 ghế dự bị)
-    if (swapTarget.type === 'BENCH') {
-      const playerA = swapTarget.player;
-      const playerB = currentSub;
-
-      setSubstitutes((prev) => {
-        const next = [...prev];
-        next[swapTarget.index] = playerB;
-        next[index] = playerA;
-        return next;
-      });
-
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // TH3: RESERVE <-> BENCH (Đưa cầu thủ ngoài danh sách vào ghế dự bị này)
-    if (swapTarget.type === 'RESERVE') {
-      const reservePlayer = swapTarget.player;
-      setSubstitutes((prev) => {
-        const next = [...prev];
-        next[index] = reservePlayer;
-        return next;
-      });
-
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-  };
-
-  // 3. Click vào cầu thủ ngoài danh sách (Reserve Card)
-  const handleReserveClick = (player: Player) => {
-    if (!swapTarget) {
-      setSwapTarget({ type: 'RESERVE', player });
-      return;
-    }
-
-    // Click lại chính nó -> Hủy chọn
-    if (swapTarget.type === 'RESERVE' && swapTarget.player.id.toString() === player.id.toString()) {
-      setSwapTarget(null);
-      return;
-    }
-
-    // Nếu đang chọn STARTER mà click RESERVE -> Thay người trực tiếp
-    if (swapTarget.type === 'STARTER') {
-      setLineupMap((prev) => ({
-        ...prev,
-        [swapTarget.slotId]: player,
-      }));
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // Nếu đang chọn BENCH mà click RESERVE -> Đưa RESERVE vào ghế dự bị đó
-    if (swapTarget.type === 'BENCH') {
-      setSubstitutes((prev) => {
-        const next = [...prev];
-        next[swapTarget.index] = player;
-        return next;
-      });
-      setSwapTarget(null);
-      setIsModified(true);
-      return;
-    }
-
-    // Nếu đang chọn RESERVE khác -> Chuyển sang chọn RESERVE này
-    if (swapTarget.type === 'RESERVE') {
-      setSwapTarget({ type: 'RESERVE', player });
-    }
-  };
+  const handleBenchClick = (index: number) => selectForKeyboard({ type: 'BENCH', index, player: substitutes[index] || null });
+  const handleReserveClick = (player: Player) => selectForKeyboard({ type: 'RESERVE', player });
 
   // 4. Bỏ cầu thủ khỏi ghế dự bị (Gỡ về Reserves)
   const handleRemoveFromBench = (e: React.MouseEvent, index: number) => {
@@ -678,9 +536,17 @@ export const TacticsView: React.FC<Props> = ({
 
   // Apply Coach Preferred Formation
   const handleApplyCoachFormation = () => {
-    if (headCoach?.preferredFormation?.id) {
-      handleFormationChange(headCoach.preferredFormation.id.toString());
-      if (headCoach.tacticalStyle) {
+    const preset = headCoach?.preferredTactic;
+    const formationId = preset?.formationId || headCoach?.preferredFormation?.id;
+    if (formationId) {
+      const coachRoles = preset?.positions?.length ? readPositionRoles(preset.positions.map((position: any) => ({
+        formation_position_id: position.formationPositionId, role: position.role, duty: position.duty,
+      }))) : undefined;
+      handleFormationChange(String(formationId), coachRoles);
+      if (preset) {
+        setMentality(preset.mentality); setTempo(preset.tempo); setPassingStyle(preset.passingStyle);
+        setPressing(preset.pressingIntensity); setDefensiveLine(preset.defensiveLine);
+      } else if (headCoach.tacticalStyle) {
         setMentality(headCoach.tacticalStyle === 'TIKI_TAKA' ? 'ATTACKING' : 'BALANCED');
       }
       setIsModified(true);
@@ -693,6 +559,9 @@ export const TacticsView: React.FC<Props> = ({
   const handleSwitchSquadTab = async (targetSquad: 'FIRST_TEAM' | 'YOUTH_U21') => {
     if (targetSquad === activeSquadTab || !club?.id) return;
     setActiveSquadTab(targetSquad);
+    setPositionRoles({});
+    setDutyDirections({});
+    setEditingSlotId(null);
     setLoading(true);
     setSwapTarget(null);
     try {
@@ -726,6 +595,7 @@ export const TacticsView: React.FC<Props> = ({
         });
 
         const savedPositions = tacticRes.club_tactic_positions || [];
+        setPositionRoles(readPositionRoles(savedPositions));
         const newLineup: Record<string, Player | null> = {};
         savedPositions.forEach((pos: any) => {
           if (pos.formation_position_id && pos.players) {
@@ -796,8 +666,7 @@ export const TacticsView: React.FC<Props> = ({
         return {
           formationPositionId: pos.id.toString(),
           playerId: player ? player.id.toString() : null,
-          role: 'STANDARD',
-          duty: 'SUPPORT',
+          ...(positionRoles[pos.id.toString()] || DEFAULT_POSITION_ROLE),
         };
       });
 
@@ -853,8 +722,41 @@ export const TacticsView: React.FC<Props> = ({
     return substitutes.filter(Boolean).length;
   }, [substitutes]);
 
+  const roleName = (role: string) => role === 'STANDARD' ? t('tactics_roles.standard') : t(`player_status.role_${role}`, role.replaceAll('_', ' '));
+  const dutyName = (duty: string) => t(`tactics_roles.duty_${duty}`);
+  const cyclePositionRole = (slotId: string) => {
+    if (!rolesMode || loading || saving) return;
+    const slot = startingSlots.find(position => String(position.id) === slotId);
+    if (!slot) return;
+    setPositionRoles(previous => ({ ...previous, [slotId]: { ...(previous[slotId] || DEFAULT_POSITION_ROLE), role: nextPlayerRole(slot, (previous[slotId] || DEFAULT_POSITION_ROLE).role) } }));
+    setEditingSlotId(slotId);
+    setIsModified(true);
+  };
+  const cyclePositionDuty = (slotId: string) => {
+    if (loading || saving) return;
+    const current = positionRoles[slotId] || DEFAULT_POSITION_ROLE;
+    const next = nextPlayerDuty(current.duty, dutyDirections[slotId] || 1);
+    setPositionRoles(previous => ({ ...previous, [slotId]: { ...(previous[slotId] || DEFAULT_POSITION_ROLE), duty: next.duty } }));
+    setDutyDirections(previous => ({ ...previous, [slotId]: next.direction }));
+    setEditingSlotId(slotId);
+    setIsModified(true);
+  };
+  const outsideCount = squadPlayers.filter(player => !startingPlayerIds.has(String(player.id)) && !benchPlayerIds.has(String(player.id))).length;
+  const { drag, dragEvents, shouldIgnoreClick } = useLineupDrag({
+    enabled: !rolesMode && !loading && !saving,
+    resetKey: `${club?.id}:${activeSquadTab}:${selectedFormationId}`,
+    onDrop: applyLineupMove,
+  });
+  const inspectPlayer = (player: Player | null) => {
+    if (player && !shouldIgnoreClick()) setInspectedPlayer(rosterById.get(String(player.id)) || player);
+  };
+  const keyboardSelect = (event: React.KeyboardEvent<HTMLElement>, select: () => void) => {
+    if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault(); event.stopPropagation(); select();
+  };
+
   return (
-    <div className="tactics-main-layout">
+    <div className="tactics-main-layout tactics-landscape" aria-busy={loading} onKeyDown={event => { if (event.key === 'Escape') setSwapTarget(null); }}>
       {/* CỘT TRÁI: PANEL HLV + SA BÀN CHIẾN THUẬT */}
       <div className="tactics-left-col">
         {/* SQUAD SELECTION HEADER BAR */}
@@ -1009,6 +911,9 @@ export const TacticsView: React.FC<Props> = ({
               <span className="tactic-current-tag">
                 {t('tactics.formation_label', 'Sơ đồ:')} <strong>{currentFormation?.name}</strong> ({currentFormation?.code})
               </span>
+              <button type="button" className="tactics-team-instructions" onClick={() => setShowTacticsModal(true)}>
+                <Sliders size={15} />{t('tactics.instructions')}
+              </button>
             </div>
           </div>
 
@@ -1019,50 +924,59 @@ export const TacticsView: React.FC<Props> = ({
             </div>
           )}
 
-          {/* 2D PITCH GRAPHIC (2:3 Ratio) */}
+          {!rolesMode && <div className="tactics-drag-hint" aria-live="polite">
+            <span>{swapTarget ? t('tactics_drag.keyboard_selected', { name: swapTarget.player?.name || '' }) : t('tactics_drag.hint')}</span>
+            {swapTarget && <button type="button" onClick={() => setSwapTarget(null)}>{t('tactics_drag.cancel')}</button>}
+          </div>}
+          {rolesMode && <div className="tactics-role-mode-hint"><PlayStyleIcon size={19} /><span>{t('tactics_roles.pitch_help')}</span></div>}
+          <div className="tactics-board-stage">
           <div className="tactics-pitch-wrapper">
             <div className="pitch-container">
-              <div className="pitch-border-line" />
-              <div className="pitch-line-half" />
-              <div className="pitch-circle" />
-              <div className="pitch-center-spot" />
-              <div className="pitch-penalty-top" />
-              <div className="pitch-goal-top" />
-              <div className="pitch-penalty-bottom" />
-              <div className="pitch-goal-bottom" />
-              <div className="pitch-direction-hint">{t('tactics.attack_direction')}</div>
+              <svg className="tactics-field-lines" viewBox="0 0 1000 640" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <rect x="20" y="20" width="960" height="600" rx="2" />
+                <path d="M500 20v600M20 190h150v260H20m960-260H830v260h150M20 260h55v120H20m960-120h-55v120h55" />
+                <circle cx="500" cy="320" r="78" /><circle cx="500" cy="320" r="3" fill="currentColor" />
+                <path d="M170 260a75 75 0 0 1 0 120m660-120a75 75 0 0 0 0 120" />
+              </svg>
+              <div className="pitch-direction-hint">{t('tactics_roles.attack_direction')} →</div>
 
               {/* Player Tokens on Pitch */}
               {currentFormation?.formation_positions?.map((pos: FormationPosition) => {
                 const assignedPlayer = lineupMap[pos.id.toString()] || null;
-                const xPercent = Number(pos.x) || 50;
-                const yPercent = 100 - (Number(pos.y) || 50);
+                const { left: xPercent, top: yPercent } = landscapeCoordinates(pos);
+                const setting = positionRoles[String(pos.id)] || DEFAULT_POSITION_ROLE;
+                const targetKey = `starter:${pos.id}`;
                 const isGK = pos.slot_code?.includes('GK');
                 const isSelected = swapTarget?.type === 'STARTER' && swapTarget.slotId === pos.id.toString();
                 const posColor = getPosColorClass(pos.slot_code);
 
-                const displayName = assignedPlayer
-                  ? (assignedPlayer.common_name?.trim() ||
-                     (assignedPlayer.first_name && assignedPlayer.last_name
-                       ? `${assignedPlayer.first_name.charAt(0)}. ${assignedPlayer.last_name}`
-                       : assignedPlayer.name || t('common.player', 'Cầu thủ')))
-                  : pos.slot_code;
+                const displayName = assignedPlayer ? tacticalPlayerName(assignedPlayer) : pos.slot_code;
 
                 return (
                   <div
                     key={pos.id}
-                    className={`player-token ${isSelected ? 'selected-for-swap' : ''}`}
+                    className={`player-token ${isSelected ? 'selected-for-swap' : ''} ${rolesMode ? 'role-mode-token' : ''} ${rolesMode && editingSlotId === String(pos.id) ? 'editing-role' : ''} ${drag?.over === targetKey ? 'lineup-drop-target' : ''}`}
+                    data-lineup-target={targetKey}
+                    data-dragging={drag?.source === targetKey || undefined}
+                    {...(assignedPlayer ? dragEvents({ type: 'STARTER', slotId: String(pos.id) }, assignedPlayer.name || displayName) : {})}
                     style={{ left: `${xPercent}%`, top: `${yPercent}%` }}
-                    onClick={() => handleStarterClick(pos.id.toString())}
-                    title={assignedPlayer ? `${assignedPlayer.name} (OVR: ${getPlayerOvr(assignedPlayer)})` : pos.slot_code}
+                    onClick={() => { if (!shouldIgnoreClick()) { if (rolesMode) handleStarterClick(String(pos.id)); else inspectPlayer(assignedPlayer); } }}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={event => keyboardSelect(event, () => handleStarterClick(String(pos.id)))}
+                    aria-describedby={!rolesMode ? 'tactics-keyboard-help' : undefined}
+                    aria-label={`${pos.slot_code} · ${assignedPlayer?.name || t('tactics.empty_slot')} · ${roleName(setting.role)} · ${dutyName(setting.duty)}`}
+                    title={`${assignedPlayer?.name || pos.slot_code} · ${roleName(setting.role)} · ${dutyName(setting.duty)}`}
                   >
-                    <div className="token-avatar-wrap">
+                    <div className="token-avatar-wrap" data-drag-handle>
                       <div className={`token-circle ${posColor} ${isGK ? 'gk' : ''}`}>
-                        {assignedPlayer?.photo_url ? (
+                        {rolesMode ? <button type="button" className="token-role-switch" aria-label={t('tactics_roles.change_role', { role: roleName(setting.role) })} title={t('tactics_roles.change_role', { role: roleName(setting.role) })}
+                          onClick={event => { event.stopPropagation(); cyclePositionRole(String(pos.id)); }}><PlayStyleIcon role={setting.role} size={30} /></button> : assignedPlayer?.photo_url ? (
                           <img
                             src={getFacepackUrl(assignedPlayer.photo_url)}
                             alt=""
                             className="token-face-img"
+                            draggable={false}
                             onError={(e) => {
                               (e.currentTarget as HTMLElement).style.display = 'none';
                             }}
@@ -1086,15 +1000,19 @@ export const TacticsView: React.FC<Props> = ({
                         </span>
                       )}
                       {assignedPlayer && <PlayerAvailabilityBadges player={assignedPlayer.status?.next_match !== undefined ? assignedPlayer : rosterById.get(String(assignedPlayer.id)) || assignedPlayer} compact onInspect={() => setInspectedPlayer(rosterById.get(String(assignedPlayer.id)) || assignedPlayer)} />}
+                      {rolesMode ? <button type="button" className={`token-duty-switch duty-${setting.duty}`} aria-label={t('tactics_roles.change_duty', { duty: dutyName(setting.duty) })} title={t('tactics_roles.change_duty', { duty: dutyName(setting.duty) })}
+                        onClick={event => { event.stopPropagation(); cyclePositionDuty(String(pos.id)); }}>{setting.duty === 'ATTACK' ? <ArrowUp size={17} strokeWidth={3} /> : setting.duty === 'DEFEND' ? <ArrowDown size={17} strokeWidth={3} /> : <Minus size={17} strokeWidth={3} />}</button>
+                        : setting.duty !== 'SUPPORT' && <span className={`token-duty-arrow duty-${setting.duty}`} aria-label={dutyName(setting.duty)}>{setting.duty === 'ATTACK' ? <ArrowUp size={19} strokeWidth={3} /> : <ArrowDown size={19} strokeWidth={3} />}</span>}
                     </div>
 
                     <div className="token-info-pill">
                       <span className={`token-pos-tag ${posColor}`}>{pos.slot_code}</span>
                       <button type="button" className="token-player-name player-profile-link" title={assignedPlayer?.name || pos.slot_code}
-                        onClick={event => { if (assignedPlayer) { event.stopPropagation(); setInspectedPlayer(rosterById.get(String(assignedPlayer.id)) || assignedPlayer); } }}>
+                        onClick={event => { event.stopPropagation(); if (!shouldIgnoreClick()) { if (rolesMode) handleStarterClick(String(pos.id)); else inspectPlayer(assignedPlayer); } }}>
                         {displayName}
                       </button>
                     </div>
+                    {rolesMode && <button type="button" className="token-role-label" title={t('tactics_roles.change_role', { role: roleName(setting.role) })} onClick={event => { event.stopPropagation(); cyclePositionRole(String(pos.id)); }}>{roleName(setting.role)}</button>}
 
                   </div>
                 );
@@ -1102,308 +1020,97 @@ export const TacticsView: React.FC<Props> = ({
             </div>
           </div>
 
+          <section className="bench-section tactics-bench-strip" aria-label={t('tactics.tab_bench')}>
+            <div className="tactics-roster-toolbar"><h3><UserX size={12} />{t('tactics.tab_bench')} <span>{activeSubsCount}/9</span></h3></div>
+            <div className="bench-grid-list">
+              {substitutes.map((subPlayer, idx) => {
+                const targetKey = 'bench:' + idx;
+                const isSelected = swapTarget?.type === 'BENCH' && swapTarget.index === idx;
+                return <div key={idx}
+                  className={'bench-slot-row roster-token ' + (isSelected ? 'active-selected ' : '') + (drag?.over === targetKey ? 'lineup-drop-target ' : '') + (!subPlayer ? 'empty-slot-card' : '')}
+                  data-lineup-target={targetKey} data-dragging={drag?.source === targetKey || undefined}
+                  {...(subPlayer ? dragEvents({ type: 'BENCH', index: idx }, subPlayer.name || '') : {})}
+                  role="button" tabIndex={0} aria-label={t('tactics_drag.bench_slot', { number: idx + 1 }) + ' · ' + (subPlayer?.name || t('tactics_drag.empty'))}
+                  aria-describedby="tactics-keyboard-help" onKeyDown={event => keyboardSelect(event, () => handleBenchClick(idx))}
+                  onClick={() => inspectPlayer(subPlayer)}>
+                  <span className="bench-slot-num-badge">{idx + 1}</span>
+                  {subPlayer ? <>
+                    <button type="button" className="btn-remove-sub" onClick={event => handleRemoveFromBench(event, idx)} aria-label={t('tactics.remove_from_bench')} title={t('tactics.remove_from_bench')}><X size={11} /></button>
+                    <div className="bench-drag-avatar" data-drag-handle>
+                      <PlayerAvatar name={subPlayer.name} position={getPlayerPos(subPlayer)} photoUrl={subPlayer.photo_url} />
+                      <span className="roster-ovr-badge">{getPlayerOvr(subPlayer)}</span>
+                      <PlayerAvailabilityBadges player={subPlayer.status?.next_match !== undefined ? subPlayer : rosterById.get(String(subPlayer.id)) || subPlayer} compact onInspect={() => inspectPlayer(subPlayer)} />
+                    </div>
+                    <div className="roster-name-pill"><span className={'slot-code-badge ' + getPosColorClass(getPlayerPos(subPlayer))}>{getPlayerPos(subPlayer) || 'SUB'}</span>
+                      <button type="button" className="bench-player-name player-profile-link" title={subPlayer.name} onClick={event => { event.stopPropagation(); inspectPlayer(subPlayer); }}>{tacticalPlayerName(subPlayer)}</button>
+                    </div>
+                  </> : <span className="bench-empty-content" title={t('tactics_drag.empty')}><Plus size={20} /></span>}
+                </div>;
+              })}
+            </div>
+          </section>
+          <aside className={'tactics-reserve-rail ' + (drag?.over === 'reserves' ? 'lineup-drop-target' : '')} aria-label={t('tactics.tab_reserves')} data-lineup-target="reserves">
+            <h3><Users size={12} /><span>{t('tactics_roles.outside_short')}</span><small>{outsideCount}</small></h3>
+            <div className="bench-player-list">
+              {reservePlayers.length === 0 ? <div className="reserve-rail-empty"><Info size={15} /><span>{t('tactics_drag.empty')}</span></div> : reservePlayers.map(player => {
+                const targetKey = 'reserve:' + player.id;
+                const isSelected = swapTarget?.type === 'RESERVE' && String(swapTarget.player.id) === String(player.id);
+                return <div key={player.id} className={'bench-player-row reserve-token roster-token ' + (isSelected ? 'active-selected ' : '') + (drag?.over === targetKey ? 'lineup-drop-target' : '')}
+                  data-lineup-target={targetKey} data-dragging={drag?.source === targetKey || undefined}
+                  {...dragEvents({ type: 'RESERVE', playerId: String(player.id) }, player.name || '')}
+                  role="button" tabIndex={0} aria-label={player.name} aria-describedby="tactics-keyboard-help"
+                  onKeyDown={event => keyboardSelect(event, () => handleReserveClick(player))} onClick={() => inspectPlayer(player)}>
+                  <div className="bench-drag-avatar" data-drag-handle><PlayerAvatar name={player.name} position={getPlayerPos(player)} photoUrl={player.photo_url} />
+                    <span className="roster-ovr-badge">{getPlayerOvr(player)}</span>
+                    <PlayerAvailabilityBadges player={rosterById.get(String(player.id)) || player} compact onInspect={() => inspectPlayer(player)} />
+                  </div>
+                  <div className="roster-name-pill"><span className={'slot-code-badge ' + getPosColorClass(getPlayerPos(player))}>{getPlayerPos(player) || 'RES'}</span>
+                    <button type="button" className="bench-player-name player-profile-link" title={player.name} onClick={event => { event.stopPropagation(); inspectPlayer(player); }}>{tacticalPlayerName(player)}</button>
+                  </div>
+                  <button type="button" className="btn-add-to-sub" onClick={event => handleQuickAddToBench(event, player)} aria-label={t('tactics.add_to_bench')} title={t('tactics.add_to_bench')}><Plus size={11} /></button>
+                </div>;
+              })}
+            </div>
+            <div className="tactics-outside-drop" data-lineup-target="reserves" title={t('tactics_drag.outside_drop')}>
+              {swapTarget && swapTarget.type !== 'RESERVE' ? <button type="button" onClick={() => applyLineupMove(keyboardLocation(swapTarget), { type: 'RESERVES' })}>{t('tactics_drag.move_outside')}</button> : <span>{t('tactics_roles.outside_drop_short')}</span>}
+            </div>
+          </aside>
           {/* ACTION BUTTONS DƯỚI SA BÀN */}
           <div className="tactics-actions-bar">
+            <button type="button" className={`btn-tactic-action btn-secondary ${rolesMode ? 'roles-active' : ''}`} aria-pressed={rolesMode}
+              onClick={() => { setRolesMode(!rolesMode); setSwapTarget(null); setEditingSlotId(null); }}>
+              <PlayStyleIcon size={26} /><span>{t('tactics_roles.mode')}</span>
+            </button>
             <button
               type="button"
               className="btn-tactic-action btn-secondary"
               onClick={() => setShowFormationModal(true)}
+              aria-label={`${t('tactics_roles.formation')}: ${currentFormation?.code || ''}`}
             >
               <Compass size={16} />
-              <span>{t('tactics.change_formation_btn', 'Đổi Sơ Đồ ({code})').replace('{code}', currentFormation?.code || '')}</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn-tactic-action btn-secondary"
-              onClick={() => setShowTacticsModal(true)}
-            >
-              <Sliders size={16} />
-              <span>{t('tactics.instructions')}</span>
+              <span>{currentFormation?.code || t('tactics_roles.formation')}</span>
             </button>
 
             <button
               type="button"
               className={`btn-tactic-action btn-primary ${isModified ? 'pulse-btn' : ''}`}
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || loading}
             >
               {saving ? <Loader2 className="spinner-icon" size={16} /> : <Save size={16} />}
-              <span>{saving ? t('tactics.saving') : t('tactics.save_btn')}</span>
+              <span>{saving ? t('tactics.saving') : t('tactics_roles.save')}</span>
+            </button>
+            <button type="button" className="btn-tactic-action btn-secondary" onClick={handleAutoPickBench} disabled={loading}>
+              <Sparkles size={23} /><span>{t('tactics_roles.auto_bench')}</span>
             </button>
           </div>
+          </div>
+
         </section>
       </div>
 
-      {/* CỘT PHẢI: LIST CẦU THỦ VỚI ĐỘI HÌNH CHÍNH & GHẾ DỰ BỊ & RESERVES */}
-      <aside className="tactics-lineup-sidebar glass-panel">
-        <div className="sidebar-header">
-          <div>
-            <h3>{t('tactics.starting_and_bench')}</h3>
-            <p>
-              {t('tactics.starters_count', '11 Cầu thủ đá chính')} · {activeSubsCount}/9 {t('tactics.tab_bench', 'Ghế Dự Bị')} · {reservePlayers.length} {t('tactics.tab_reserves', 'Ngoài Danh Sách')}
-            </p>
-          </div>
-        </div>
-
-        {/* SECTION 1: ĐỘI HÌNH CHÍNH (STARTING XI) */}
-        <div className="lineup-section">
-          <div className="section-title">
-            <UserCheck size={16} color="var(--game-success)" />
-            <span>{t('tactics.starting_11')}</span>
-          </div>
-
-          <div className="lineup-slot-list">
-            {startingSlots.map((slot: FormationPosition) => {
-              const player = lineupMap[slot.id.toString()] || null;
-              const isSelected = swapTarget?.type === 'STARTER' && swapTarget.slotId === slot.id.toString();
-              const posColor = getPosColorClass(slot.slot_code);
-
-              return (
-                <div
-                  key={slot.id}
-                  className={`lineup-slot-row ${isSelected ? 'active-slot' : ''}`}
-                  onClick={() => handleStarterClick(slot.id.toString())}
-                >
-                  <span className={`slot-code-badge ${posColor}`}>
-                    {slot.slot_code}
-                  </span>
-
-                  {player && (
-                    <PlayerAvatar
-                      name={player.name}
-                      position={slot.slot_code}
-                      photoUrl={player.photo_url}
-                    />
-                  )}
-
-                  <div className="slot-player-info">
-                    {player ? (
-                      <>
-                        <div className="player-main-line">
-                          <button type="button" className="player-name player-profile-link" onClick={event => { event.stopPropagation(); setInspectedPlayer(rosterById.get(String(player.id)) || player); }}>{player.name}</button>
-                          <PlayerAvailabilityBadges player={player.status?.next_match !== undefined ? player : rosterById.get(String(player.id)) || player} onInspect={() => setInspectedPlayer(rosterById.get(String(player.id)) || player)} />
-                          <span className="player-num">#{player.squad_number || '•'}</span>
-                        </div>
-
-                        <div className="player-sub-line">
-                          <span>{t('tactics.role_pref', 'Sở trường:')} {getPlayerPos(player) || slot.slot_code}</span>
-                        </div>
-                      </>
-                    ) : (
-                      <span className="slot-empty-text">{t('tactics.empty_slot')}</span>
-                    )}
-                  </div>
-
-                  <div className="slot-ovr-wrap">
-                    {player && (
-                      <span className="slot-ovr-val">{getPlayerOvr(player)}</span>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-swap-slot"
-                      title={t('tactics.select_slot_tooltip', 'Chọn vị trí này để đổi người')}
-                    >
-                      <ArrowUpDown size={14} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* SECTION 2: BĂNG GHẾ DỰ BỊ VÀ NGOÀI DANH SÁCH (TABS) */}
-        <div className="lineup-section bench-section">
-          {/* TAB NAV: BĂNG GHẾ DỰ BỊ (9) vs NGOÀI DANH SÁCH */}
-          <div className="tactics-tab-nav">
-            <button
-              type="button"
-              className={`tactics-tab-btn ${activeRightTab === 'BENCH' ? 'active' : ''}`}
-              onClick={() => setActiveRightTab('BENCH')}
-            >
-              <UserX size={14} />
-              <span>{t('tactics.tab_bench', 'Ghế Dự Bị')}</span>
-              <span className="tactics-tab-badge">{activeSubsCount}/9</span>
-            </button>
-            <button
-              type="button"
-              className={`tactics-tab-btn ${activeRightTab === 'RESERVES' ? 'active' : ''}`}
-              onClick={() => setActiveRightTab('RESERVES')}
-            >
-              <Users size={14} />
-              <span>{t('tactics.tab_reserves', 'Ngoài Danh Sách')}</span>
-              <span className="tactics-tab-badge">{reservePlayers.length}</span>
-            </button>
-          </div>
-
-          {/* TAB 1: BĂNG GHẾ DỰ BỊ (9 SLOTS) */}
-          {activeRightTab === 'BENCH' && (
-            <div>
-              <div className="bench-header-actions">
-                <span className="section-title">
-                  <UserX size={15} color="var(--game-success)" />
-                  {t('tactics.substitutes_bench', 'BĂNG GHẾ DỰ BỊ (9 GHẾ)')}
-                </span>
-                <button
-                  type="button"
-                  className="btn-auto-bench"
-                  onClick={handleAutoPickBench}
-                  title={t('tactics.auto_pick_bench', 'Tự động chọn 9 dự bị')}
-                >
-                  <Sparkles size={13} />
-                  <span>{t('tactics.auto_pick_bench', 'Tự động chọn 9 dự bị')}</span>
-                </button>
-              </div>
-
-              <div className="bench-grid-list">
-                {substitutes.map((subPlayer, idx) => {
-                  const isSelected = swapTarget?.type === 'BENCH' && swapTarget.index === idx;
-                  const isTargetEligible = Boolean(swapTarget && swapTarget.type !== 'BENCH');
-                  const posColor = subPlayer ? getPosColorClass(getPlayerPos(subPlayer)) : '';
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`bench-slot-row ${isSelected ? 'active-selected' : ''} ${isTargetEligible ? 'is-target-eligible' : ''} ${!subPlayer ? 'empty-slot-card' : ''}`}
-                      onClick={() => handleBenchClick(idx)}
-                    >
-                      <span className="bench-slot-num-badge">
-                        S{idx + 1}
-                      </span>
-
-                      {subPlayer ? (
-                        <>
-                          <span className={`slot-code-badge ${posColor}`}>
-                            {getPlayerPos(subPlayer) || 'SUB'}
-                          </span>
-
-                          <PlayerAvatar
-                            name={subPlayer.name}
-                            position={getPlayerPos(subPlayer) || 'MID'}
-                            photoUrl={subPlayer.photo_url}
-                          />
-
-                          <div className="slot-player-info">
-                            <div className="player-main-line">
-                              <button type="button" className="player-name player-profile-link" onClick={event => { event.stopPropagation(); setInspectedPlayer(rosterById.get(String(subPlayer.id)) || subPlayer); }}>{subPlayer.name}</button>
-                          <PlayerAvailabilityBadges player={subPlayer.status?.next_match !== undefined ? subPlayer : rosterById.get(String(subPlayer.id)) || subPlayer} onInspect={() => setInspectedPlayer(rosterById.get(String(subPlayer.id)) || subPlayer)} />
-                              <span className="player-num">#{subPlayer.squad_number || '•'}</span>
-                            </div>
-
-                            <div className="player-sub-line">
-                              <span>{t('tactics.role_pref', 'Sở trường:')} {getPlayerPos(subPlayer) || 'MID'} · {getPlayerOvr(subPlayer)} OVR</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <span className="slot-ovr-val">{getPlayerOvr(subPlayer)}</span>
-                            <button
-                              type="button"
-                              className="btn-remove-sub"
-                              onClick={(e) => handleRemoveFromBench(e, idx)}
-                              title={t('tactics.remove_from_bench', 'Gỡ khỏi ghế')}
-                            >
-                              <X size={15} />
-                            </button>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="bench-empty-content">
-                          <Plus size={14} />
-                          <span>{t('tactics.bench_empty_slot', 'Ghế trống - Click chọn cầu thủ đưa vào')}</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: CẦU THỦ NGOÀI DANH SÁCH (RESERVES) */}
-          {activeRightTab === 'RESERVES' && (
-            <div>
-              <div className="section-title-wrap">
-                <div className="section-title">
-                  <Users size={15} color="var(--game-muted)" />
-                  <span>{t('tactics.reserves_title', 'NGOÀI DANH SÁCH ĐĂNG KÝ')} ({reservePlayers.length})</span>
-                </div>
-
-                <div className="bench-filter-tabs">
-                  {(['ALL', 'GK', 'DEF', 'MID', 'FWD'] as const).map((filter) => (
-                    <button
-                      key={filter}
-                      type="button"
-                      className={reserveFilter === filter ? 'active' : ''}
-                      onClick={() => setReserveFilter(filter)}
-                    >
-                      {filter}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bench-player-list">
-                {reservePlayers.length === 0 ? (
-                  <div className="bench-empty-box">
-                    <Info size={18} />
-                    <span>{t('tactics.no_subs_filter', 'Không có cầu thủ dự bị phù hợp bộ lọc')}</span>
-                  </div>
-                ) : (
-                  reservePlayers.map((bp) => {
-                    const posColor = getPosColorClass(getPlayerPos(bp));
-                    const isSelected = swapTarget?.type === 'RESERVE' && swapTarget.player.id.toString() === bp.id.toString();
-
-                    return (
-                      <div
-                        key={bp.id}
-                        className={`bench-player-row ${isSelected ? 'active-selected' : ''}`}
-                        onClick={() => handleReserveClick(bp)}
-                      >
-                        <span className={`slot-code-badge ${posColor}`}>
-                          {getPlayerPos(bp) || 'RES'}
-                        </span>
-
-                        <PlayerAvatar
-                          name={bp.name}
-                          position={getPlayerPos(bp) || 'MID'}
-                          photoUrl={bp.photo_url}
-                        />
-
-                        <div className="bench-info">
-                          <div className="player-main-line">
-                            <button type="button" className="player-name player-profile-link" onClick={event => { event.stopPropagation(); setInspectedPlayer(rosterById.get(String(bp.id)) || bp); }}>{bp.name}</button>
-                          <PlayerAvailabilityBadges player={rosterById.get(String(bp.id)) || bp} onInspect={() => setInspectedPlayer(rosterById.get(String(bp.id)) || bp)} />
-                            <span className="player-num">#{bp.squad_number || '•'}</span>
-                          </div>
-
-                          <span className="player-age-foot">
-                            {t('tactics.age_years', '{age} tuổi').replace('{age}', String(bp.age || 20))} · {(bp as any).preferred_foot === 'LEFT' ? t('tactics.foot_left', 'Trái') : (bp as any).preferred_foot === 'BOTH' ? t('tactics.foot_both', '2 chân') : t('tactics.foot_right', 'Phải')}
-                          </span>
-                        </div>
-
-                        <div className="bench-right">
-                          <span className="bench-ovr">{getPlayerOvr(bp)}</span>
-                          <button
-                            type="button"
-                            className="btn-add-to-sub"
-                            onClick={(e) => handleQuickAddToBench(e, bp)}
-                            title={t('tactics.add_to_bench', 'Đưa vào ghế dự bị')}
-                          >
-                            <Plus size={13} />
-                            <span>{t('tactics.add_to_bench', 'Dự bị')}</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </aside>
+      <span id="tactics-keyboard-help" className="tactics-keyboard-help">{t('tactics_drag.keyboard_help')}</span>
+      {drag && <div className="tactics-drag-ghost" style={{ left: drag.x + 14, top: drag.y + 14 }} aria-hidden="true"><Users size={16} />{drag.label}</div>}
 
       {/* MODAL 1: CHỌN SƠ ĐỒ ĐỘI HÌNH */}
       {showFormationModal && (
@@ -1431,7 +1138,7 @@ export const TacticsView: React.FC<Props> = ({
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
-                  onClick={() => handleFormationChange(headCoach.preferredFormation.id.toString())}
+                  onClick={handleApplyCoachFormation}
                 >
                   {t('tactics.apply_now', 'Áp Dụng Ngay')}
                 </button>

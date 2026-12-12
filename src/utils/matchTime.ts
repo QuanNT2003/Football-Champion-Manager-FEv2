@@ -1,4 +1,4 @@
-/** Kickoff is server (UTC+7) wall time, never a UTC instant.
+/** Kickoff is server (UTC+0) wall time, never a UTC instant.
  * Also accept the ISO-shaped MySQL TIME carriers returned by older backends.
  */
 export function formatKickoffTime(value?: string | null, fallback = '--:--'): string {

@@ -47,12 +47,21 @@ test('finance amounts show exact small payments and locale grouping, without rou
   assert.equal(formatFinanceCash(-150000, 'en'), '€-150,000');
 });
 
-test('finance timestamps use Vietnam calendar dates even when the browser has another timezone', () => {
+test('finance timestamps use UTC calendar dates even when the browser has another timezone', () => {
   const { formatFinanceDate, formatFinanceTimestamp } = load(path.join(root, 'utils/financeMoney.ts'));
-  assert.equal(formatFinanceDate('2026-12-06T16:59:59Z', 'vi'), '6/12/2026');
-  assert.equal(formatFinanceDate('2026-12-06T17:00:00Z', 'vi'), '7/12/2026');
-  assert.match(formatFinanceTimestamp('2026-12-06T17:00:00Z', 'en'), /07\/12\/2026/);
-  assert.match(formatFinanceTimestamp('2026-12-06T17:00:00Z', 'en'), /00:00/);
+  const originalZone = process.env.TZ;
+  try {
+    for (const zone of ['UTC', 'Asia/Ho_Chi_Minh', 'America/New_York', 'Asia/Tokyo']) {
+      process.env.TZ = zone;
+      assert.equal(formatFinanceDate('2026-12-06T23:59:59Z', 'vi'), '6/12/2026');
+      assert.equal(formatFinanceDate('2026-12-07T00:00:00Z', 'vi'), '7/12/2026');
+      assert.match(formatFinanceTimestamp('2026-12-06T17:00:00Z', 'en'), /06\/12\/2026/);
+      assert.match(formatFinanceTimestamp('2026-12-06T17:00:00Z', 'en'), /17:00/);
+    }
+  } finally {
+    if (originalZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalZone;
+  }
 });
 
 test('weekly ledger renders separate income/expense lists, all rows and a balance equation using only selected currency', () => {
@@ -62,7 +71,7 @@ test('weekly ledger renders separate income/expense lists, all rows and a balanc
   entries.push({ id: 'expense', amount: -50000, type: 'STADIUM_MAINTENANCE', category: 'STADIUM_MAINTENANCE', currency: 'CASH', description: 'fee', day: 14, date: '2026-12-09' });
   entries.push({ id: 'gold', amount: -50, type: 'EXPENSE', category: 'PLAYER_EDIT', currency: 'GOLD', description: 'hidden-gold-row', day: 8, date: '2026-12-09' });
   const html = renderToStaticMarkup(React.createElement(FinanceLedger, { report: {
-    season: { id: '20', number: 2, totalDays: 36 }, currentWeek: '2026-12-07', timeZone: 'Asia/Ho_Chi_Minh', balance: { cash: 52000, gold: 20 },
+    season: { id: '20', number: 2, totalDays: 36 }, currentWeek: '2026-12-07', timeZone: 'UTC', balance: { cash: 52000, gold: 20 },
     weeks: [{ id: '2026-12-07', startDate: '2026-12-07', endDate: '2026-12-13', opening: { cash: 100000, gold: 70 }, income: { cash: 2000, gold: 0 }, expense: { cash: 50000, gold: 50 }, closing: { cash: 52000, gold: 20 }, entries }],
   } }));
   assert.match(html, /7\/12\/2026/); assert.match(html, /13\/12\/2026/);

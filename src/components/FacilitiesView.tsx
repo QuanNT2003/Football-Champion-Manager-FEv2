@@ -73,7 +73,7 @@ export function FacilitiesView({ club, onUpgradeFacility, onUpgradeStadium, onRe
     return t('facilities.remaining_time', { time });
   };
   const completionTime = (upgrade: UpgradeTiming) => upgrade.completes_at
-    ? t('facilities.completes_at', { time: new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(upgrade.completes_at)) }) : '';
+    ? t('facilities.completes_at', { time: new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(upgrade.completes_at)) }) : '';
   const totalFacilities = facilities.length + (stadium ? 1 : 0);
   const operational = facilities.filter(f => !f.status || ['OPERATIONAL', 'ACTIVE'].includes(f.status)).length + (stadium && !activeStadium ? 1 : 0);
   const stadiumName = stadium?.name || `${club.name} Arena`;

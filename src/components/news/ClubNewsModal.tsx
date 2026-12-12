@@ -66,6 +66,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
     try {
       const d = new Date(dateStr);
       return d.toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN', {
+        timeZone: 'UTC',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
