@@ -232,7 +232,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
       2500000
     );
     // Tự động điền asking_price nếu có, nếu không thì tự động điền market_value hiện tại
-    const initialOffer = askPrice > 0 ? askPrice : marketVal;
+    const initialOffer = isFreeAgent ? 0 : (askPrice > 0 ? askPrice : marketVal);
     setOfferAmount(initialOffer);
     const defaultWage = Math.round(Math.max(1000, marketVal * 0.005));
     setProposedWage(defaultWage);
@@ -268,7 +268,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
           setLoadingOffer(false);
         });
     }
-  }, [player, currentClubId, isEligibleForOffer]);
+  }, [player, currentClubId, isEligibleForOffer, isFreeAgent]);
 
   const handleOpenCancelConfirm = () => {
     setOfferError('');
@@ -302,7 +302,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
       setOfferError(t('player_modal.need_club_to_offer', 'Bạn cần quản lý một CLB để gửi đề nghị chuyển nhượng!'));
       return;
     }
-    if (!isLoan) {
+    if (!isLoan && !isFreeAgent) {
       if (cashBalance !== undefined && offerAmount > cashBalance) {
         setOfferError(t('player_modal.insufficient_budget', 'Ngân sách CLB không đủ! Bạn hiện có €{cash}, trong khi phí chuyển nhượng đề xuất là €{offer}. Vui lòng giảm mức giá hoặc chọn mượn cầu thủ.').replace('{cash}', cashBalance.toLocaleString()).replace('{offer}', offerAmount.toLocaleString()));
         return;
@@ -343,7 +343,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
     }
     const targetPlayerId = (player as any).playerId || player.id;
     const targetClubId = (player as any).currentClub?.id || player.club_id || (player as any).club?.id;
-    if (!targetClubId) {
+    if (!targetClubId && !isFreeAgent) {
       setOfferError(t('player_modal.unknown_owner_club', 'Không xác định được CLB chủ quản của cầu thủ.'));
       return;
     }
@@ -352,22 +352,23 @@ export const PlayerDetailModal: React.FC<Props> = ({
       setOfferSubmitting(true);
       await transfersApi.makeOffer({
         player_id: String(targetPlayerId),
-        to_club_id: String(targetClubId),
-        offer_amount: isLoan ? 0 : offerAmount,
-        is_loan: isLoan,
+        to_club_id: isFreeAgent ? undefined : String(targetClubId),
+        offer_amount: isLoan || isFreeAgent ? 0 : offerAmount,
+        is_loan: isFreeAgent ? false : isLoan,
         proposed_wage: proposedWage,
         contract_years: contractYears,
       });
 
       setOfferSuccess(
-        isLoan
+        isFreeAgent ? t('player_modal.free_offer_sent', 'Đã gửi đề nghị hợp đồng cho cầu thủ tự do. Cầu thủ sẽ quyết định vào cuối ngày.')
+        : isLoan
           ? t('player_modal.loan_offer_sent', 'Đã gửi lời đề nghị mượn cầu thủ thành công tới CLB chủ quản!')
           : t('player_modal.buy_offer_sent', 'Đã gửi lời đề nghị mua đứt cầu thủ thành công tới CLB chủ quản!')
       );
       setExistingOffer({
         status: 'PENDING',
-        is_loan: isLoan,
-        offer_amount: isLoan ? 0 : offerAmount,
+        is_loan: isFreeAgent ? false : isLoan,
+        offer_amount: isLoan || isFreeAgent ? 0 : offerAmount,
       });
 
       if (onOfferSuccess) {
@@ -969,7 +970,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
                       existingOffer={existingOffer}
                       isLoan={isLoan}
                       setIsLoan={setIsLoan}
-                      offerAmount={offerAmount}
+                      isFreeAgent={isFreeAgent}
+                      offerAmount={isFreeAgent ? 0 : offerAmount}
                       setOfferAmount={setOfferAmount}
                       proposedWage={proposedWage}
                       setProposedWage={setProposedWage}

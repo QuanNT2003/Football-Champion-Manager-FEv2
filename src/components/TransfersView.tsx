@@ -31,6 +31,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   const [marketPlayers, setMarketPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'FREE' | 'LOAN' | 'TRANSFER'>('ALL');
   const [positionFilter, setPositionFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -64,6 +65,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   const [staffAttributeFilters, setStaffAttributeFilters] = useState<Record<string, number>>({});
   const [isStaffFilterModalOpen, setIsStaffFilterModalOpen] = useState(false);
   const [staffSearch, setStaffSearch] = useState('');
+  const [submittedStaffSearch, setSubmittedStaffSearch] = useState('');
   const [staffPage, setStaffPage] = useState(1);
   const [staffTotalPages, setStaffTotalPages] = useState(1);
   const [staffTotalItems, setStaffTotalItems] = useState(0);
@@ -135,6 +137,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   }, [
     isStaffMarket,
     page,
+    submittedSearch,
     statusFilter,
     positionFilter,
     minAge,
@@ -146,6 +149,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     maxOvr,
     attributeFilters,
     staffPage,
+    submittedStaffSearch,
     staffRoleFilter,
     staffLicenseFilter,
     staffTacticalStyleFilter,
@@ -162,7 +166,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     try {
       setLoading(true);
       const data: any = await transfersApi.getMarket({
-        search: search || undefined,
+        search: submittedSearch || undefined,
         status: statusFilter,
         position: positionFilter || undefined,
         minAge,
@@ -192,7 +196,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     try {
       setStaffLoading(true);
       const data: any = await transfersApi.getStaffMarket({
-        search: staffSearch || undefined,
+        search: submittedStaffSearch || undefined,
         role: staffRoleFilter || undefined,
         license: staffLicenseFilter || undefined,
         tacticalStyle: staffTacticalStyleFilter || undefined,
@@ -220,14 +224,14 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmittedSearch(search.trim());
     setPage(1);
-    loadMarket();
   };
 
   const handleStaffSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmittedStaffSearch(staffSearch.trim());
     setStaffPage(1);
-    loadStaff();
   };
 
   const handleApplySkillFilters = (values: SkillFilterValues) => {

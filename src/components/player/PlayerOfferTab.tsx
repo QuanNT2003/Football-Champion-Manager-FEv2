@@ -12,7 +12,25 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Player, PlayerDetailData } from '../../types';
-import { formatCurrency, formatNumber } from '../../utils/formatters';
+
+const MAX_OFFER_VALUE = Number.MAX_SAFE_INTEGER;
+const clampOfferValue = (value: number) => Math.min(MAX_OFFER_VALUE, Math.max(0, value));
+const formatCompactCurrency = (value: number) => {
+  const amount = Number.isFinite(value) ? value : 0;
+  const absAmount = Math.abs(amount);
+  const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+  const unit = units.find(([threshold]) => absAmount >= threshold);
+  if (!unit) return `€${amount.toLocaleString()}`;
+  const [threshold, suffix] = unit;
+  const scaled = amount / threshold;
+  const digits = Math.abs(scaled) >= 100 ? 0 : 1;
+  return `€${scaled.toFixed(digits).replace(/\.0$/, '')}${suffix}`;
+};
+
+const parseOfferValue = (value: string) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? clampOfferValue(parsed) : MAX_OFFER_VALUE;
+};
 
 interface Props {
   player: Player;
@@ -24,6 +42,7 @@ interface Props {
   loadingOffer: boolean;
   existingOffer: any;
   isLoan: boolean;
+  isFreeAgent: boolean;
   setIsLoan: (val: boolean) => void;
   offerAmount: number;
   setOfferAmount: (val: number) => void;
@@ -48,6 +67,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
   loadingOffer,
   existingOffer,
   isLoan,
+  isFreeAgent,
   setIsLoan,
   offerAmount,
   setOfferAmount,
@@ -78,7 +98,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
   );
 
   const minAllowedOffer = askingPrice > 0 ? askingPrice : Math.round(marketVal * 0.5);
-  const isBelowMin = !isLoan && offerAmount > 0 && offerAmount < minAllowedOffer;
+  const isBelowMin = !isFreeAgent && !isLoan && offerAmount > 0 && offerAmount < minAllowedOffer;
 
   return (
                 <div style={{ padding: '0.5rem 0.25rem' }}>
@@ -171,11 +191,11 @@ export const PlayerOfferTab: React.FC<Props> = ({
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '0.86rem', color: 'var(--game-ink)', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', background: 'var(--game-surface)', padding: '0.6rem 0.85rem', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.06)' }}>
-                        <div>{t('player_modal.type_label', 'Hình thức:')} <strong>{existingOffer.is_loan ? t('player_modal.type_loan', 'Cho Mượn') : t('player_modal.type_buy', 'Mua Đứt')}</strong></div>
-                        <div>{t('player_offer.offer_fee_label', 'Phí đề nghị:')} <strong style={{ color: 'var(--game-accent)' }}>{existingOffer.is_loan ? t('player_offer.loan_zero', '€0 (Mượn)') : `€${Number(existingOffer.offer_amount || 0).toLocaleString()}`}</strong></div>
-                        <div>{t('player_offer.committed_wage_label', 'Lương cam kết:')} <strong style={{ color: 'var(--game-gold)' }}>€{Number(existingOffer.proposed_wage || 0).toLocaleString()} {t('player_modal.per_week', '/ tuần')}</strong></div>
-                        <div>{t('staff.duration_label', 'Thời hạn:')} <strong>{t('staff.years_count', '{count} năm').replace('{count}', String(existingOffer.contract_years || 3))}</strong></div>
+                        <div style={{ fontSize: '0.86rem', color: 'var(--game-ink)', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', background: 'var(--game-surface)', padding: '0.6rem 0.85rem', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.06)', minWidth: 0 }}>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{t('player_modal.type_label', 'Hình thức:')} <strong>{existingOffer.is_loan ? t('player_modal.type_loan', 'Cho Mượn') : t('player_modal.type_buy', 'Mua Đứt')}</strong></div>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{t('player_offer.offer_fee_label', 'Phí đề nghị:')} <strong style={{ color: 'var(--game-accent)', overflowWrap: 'anywhere' }}>{existingOffer.is_loan ? t('player_offer.loan_zero', '€0 (Mượn)') : formatCompactCurrency(Number(existingOffer.offer_amount || 0))}</strong></div>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{t('player_offer.committed_wage_label', 'Lương cam kết:')} <strong style={{ color: 'var(--game-gold)', overflowWrap: 'anywhere' }}>{formatCompactCurrency(Number(existingOffer.proposed_wage || 0))} {t('player_modal.per_week', '/ tuần')}</strong></div>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{t('staff.duration_label', 'Thời hạn:')} <strong>{t('staff.years_count', '{count} năm').replace('{count}', String(existingOffer.contract_years || 3))}</strong></div>
                       </div>
 
                       {existingOffer.status === 'PENDING' && (
@@ -194,9 +214,12 @@ export const PlayerOfferTab: React.FC<Props> = ({
                     </div>
                   )}
 
+                  {isFreeAgent && <p style={{ color: 'var(--game-muted)' }}>
+                    {t('player_offer.free_agent_notice', 'Cầu thủ tự do không có phí chuyển nhượng. Cuối ngày trong kỳ chuyển nhượng, cầu thủ ưu tiên lương cao hơn, sau đó đến danh tiếng CLB.')}
+                  </p>}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
                     {/* PHẦN 1: ĐỀ NGHỊ CHO CLB */}
-                    <div
+                    {!isFreeAgent && <div
                       style={{
                         padding: '1.25rem',
                         borderRadius: '12px',
@@ -279,13 +302,13 @@ export const PlayerOfferTab: React.FC<Props> = ({
                             <div style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>
                               {askingPrice > 0 ? (
                                 <span style={{ color: 'var(--game-accent)', fontWeight: 700 }}>
-                                  🏷️ {t('player_offer.asking_price_badge', 'Giá CLB yêu cầu:')} <strong>€{askingPrice.toLocaleString()}</strong>
+                                  🏷️ {t('player_offer.asking_price_badge', 'Giá CLB yêu cầu:')} <strong>{formatCompactCurrency(askingPrice)}</strong>
                                 </span>
                               ) : (
                                 <span>
-                                  {t('player_offer.valuation_label', 'Định giá:')} <strong>€{marketVal.toLocaleString()}</strong>
+                                  {t('player_offer.valuation_label', 'Định giá:')} <strong>{formatCompactCurrency(marketVal)}</strong>
                                   <span style={{ color: 'var(--game-success)', marginLeft: '6px' }}>
-                                    (Min 50%: €{minAllowedOffer.toLocaleString()})
+                                    (Min 50%: {formatCompactCurrency(minAllowedOffer)})
                                   </span>
                                 </span>
                               )}
@@ -294,20 +317,21 @@ export const PlayerOfferTab: React.FC<Props> = ({
 
                           <NumberInput
                             min={minAllowedOffer}
+                            max={MAX_OFFER_VALUE}
                             step={100000}
                             value={offerAmount || ''}
-                            onChange={(e) => setOfferAmount(Math.max(0, Number(e.target.value)))}
+                            onChange={(e) => setOfferAmount(parseOfferValue(e.target.value))}
                             aria-label={t('player_offer.fee_label', 'Phí chuyển nhượng đề nghị (€):')}
                             invalid={isBelowMin}
-                            suffix={<>€{(offerAmount / 1000000).toFixed(2)}M</>}
+                            suffix={formatCompactCurrency(offerAmount)}
                           />
 
                           {/* Cảnh báo nếu nhập thấp hơn mức tối thiểu */}
                           {isBelowMin && (
                             <div style={{ fontSize: '0.78rem', color: 'var(--game-danger)', fontWeight: 600, marginTop: '4px' }}>
                               {askingPrice > 0
-                                ? `⚠️ Không được đề nghị thấp hơn mức phí tối thiểu CLB chủ quản yêu cầu (€${askingPrice.toLocaleString()}).`
-                                : `⚠️ Không được đề nghị thấp hơn 50% giá trị thị trường (€${minAllowedOffer.toLocaleString()}).`}
+                                ? `⚠️ Không được đề nghị thấp hơn mức phí tối thiểu CLB chủ quản yêu cầu (${formatCompactCurrency(askingPrice)}).`
+                                : `⚠️ Không được đề nghị thấp hơn 50% giá trị thị trường (${formatCompactCurrency(minAllowedOffer)}).`}
                             </div>
                           )}
 
@@ -319,33 +343,33 @@ export const PlayerOfferTab: React.FC<Props> = ({
                               onClick={() => setOfferAmount(minAllowedOffer)}
                               style={{ color: 'var(--game-success)', borderColor: 'var(--game-green-line)' }}
                             >
-                              {askingPrice > 0 ? `Theo giá yêu cầu (€${(askingPrice / 1000000).toFixed(1)}M)` : `Tối thiểu 50% (€${(minAllowedOffer / 1000000).toFixed(1)}M)`}
+                              {askingPrice > 0 ? `Theo giá yêu cầu (${formatCompactCurrency(askingPrice)})` : `Tối thiểu 50% (${formatCompactCurrency(minAllowedOffer)})`}
                             </button>
                             <button
                               type="button"
                               className="btn btn-xs btn-outline"
                               onClick={() => setOfferAmount(marketVal)}
                             >
-                              {t('player_offer.market_price_btn', 'Theo giá thị trường')} (€{(marketVal / 1000000).toFixed(1)}M)
+                              {t('player_offer.market_price_btn', 'Theo giá thị trường')} ({formatCompactCurrency(marketVal)})
                             </button>
                             <button
                               type="button"
                               className="btn btn-xs btn-outline"
-                              onClick={() => setOfferAmount(offerAmount + 500000)}
+                              onClick={() => setOfferAmount(clampOfferValue(offerAmount + 500000))}
                             >
                               +€500K
                             </button>
                             <button
                               type="button"
                               className="btn btn-xs btn-outline"
-                              onClick={() => setOfferAmount(offerAmount + 1000000)}
+                              onClick={() => setOfferAmount(clampOfferValue(offerAmount + 1000000))}
                             >
                               +€1.0M
                             </button>
                             <button
                               type="button"
                               className="btn btn-xs btn-outline"
-                              onClick={() => setOfferAmount(offerAmount + 5000000)}
+                              onClick={() => setOfferAmount(clampOfferValue(offerAmount + 5000000))}
                             >
                               +€5.0M
                             </button>
@@ -370,7 +394,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
                           </p>
                         </div>
                       )}
-                    </div>
+                    </div>}
 
                     {/* PHẦN 2: THỎA THUẬN HỢP ĐỒNG CẦU THỦ */}
                     <div
@@ -472,15 +496,16 @@ export const PlayerOfferTab: React.FC<Props> = ({
                             {t('player_offer.wage_label', 'Mức lương đề nghị (€/tuần):')}
                           </label>
                           <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>
-                            {t('player_offer.suggested_wage', 'Lương đề xuất:')} <strong>€{Math.round(Number((player as any).asking_price || player.market_value || 2500000) * 0.005).toLocaleString()}</strong>
+                            {t('player_offer.suggested_wage', 'Lương đề xuất:')} <strong>{formatCompactCurrency(Math.round(Number((player as any).asking_price || player.market_value || 2500000) * 0.005))}</strong>
                           </span>
                         </div>
 
                         <NumberInput
                           min={0}
+                          max={MAX_OFFER_VALUE}
                           step={1000}
                           value={proposedWage || ''}
-                          onChange={(e) => setProposedWage(Math.max(0, Number(e.target.value)))}
+                          onChange={(e) => setProposedWage(parseOfferValue(e.target.value))}
                           aria-label={t('player_offer.wage_label', 'Mức lương đề nghị (€/tuần):')}
                           suffix={t('player_modal.per_week', '/ tuần')}
                         />
@@ -504,14 +529,14 @@ export const PlayerOfferTab: React.FC<Props> = ({
                           <button
                             type="button"
                             className="btn btn-xs btn-outline"
-                            onClick={() => setProposedWage(proposedWage + 1000)}
+                            onClick={() => setProposedWage(clampOfferValue(proposedWage + 1000))}
                           >
                             +€1,000
                           </button>
                           <button
                             type="button"
                             className="btn btn-xs btn-outline"
-                            onClick={() => setProposedWage(proposedWage + 5000)}
+                            onClick={() => setProposedWage(clampOfferValue(proposedWage + 5000))}
                           >
                             +€5,000
                           </button>
@@ -537,24 +562,24 @@ export const PlayerOfferTab: React.FC<Props> = ({
                   >
                     <div>
                       <div style={{ fontSize: '0.82rem', color: 'var(--game-muted)' }}>{t('player_offer.summary_cost', 'Tóm tắt chi phí giao dịch:')}</div>
-                      <div style={{ display: 'flex', gap: '1.25rem', marginTop: '4px', flexWrap: 'wrap' }}>
-                        <div>
+                      <div style={{ display: 'flex', gap: '1.25rem', marginTop: '4px', flexWrap: 'wrap', minWidth: 0, maxWidth: '100%' }}>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                           <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>{t('bids.fee', 'Phí chuyển nhượng:')} </span>
-                          <strong style={{ fontSize: '0.95rem', color: isLoan ? 'var(--game-gold)' : 'var(--game-accent)' }}>
-                            {isLoan ? t('player_offer.loan_zero', '€0 (Mượn)') : `€${offerAmount.toLocaleString()}`}
+                          <strong style={{ fontSize: '0.95rem', color: isLoan ? 'var(--game-gold)' : 'var(--game-accent)', overflowWrap: 'anywhere' }}>
+                            {isLoan ? t('player_offer.loan_zero', '€0 (Mượn)') : formatCompactCurrency(offerAmount)}
                           </strong>
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                           <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>{t('player_offer.committed_wage_label', 'Lương cam kết:')} </span>
-                          <strong style={{ fontSize: '0.95rem', color: 'var(--game-gold)' }}>
-                            €{proposedWage.toLocaleString()} {t('player_modal.per_week', '/ tuần')}
+                          <strong style={{ fontSize: '0.95rem', color: 'var(--game-gold)', overflowWrap: 'anywhere' }}>
+                            {formatCompactCurrency(proposedWage)} {t('player_modal.per_week', '/ tuần')}
                           </strong>
                         </div>
                         {cashBalance !== undefined && (
-                          <div>
+                        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                             <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>{t('player_offer.budget_label', 'Ngân sách CLB:')} </span>
                             <strong style={{ fontSize: '0.95rem', color: cashBalance >= (isLoan ? 0 : offerAmount) ? 'var(--game-accent)' : 'var(--game-danger)' }}>
-                              €{cashBalance.toLocaleString()}
+                              {formatCompactCurrency(cashBalance)}
                             </strong>
                           </div>
                         )}
@@ -580,7 +605,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
                       >
                         <AlertCircle size={16} color="var(--game-danger)" />
                         <span>
-                          {t('player_offer.budget_error', 'Ngân sách CLB (€{cash}) không đủ để trả phí chuyển nhượng (€{fee})! Vui lòng giảm mức giá đề nghị hoặc chọn hình thức mượn.').replace('{cash}', cashBalance.toLocaleString()).replace('{fee}', offerAmount.toLocaleString())}
+                          {t('player_offer.budget_error', 'Ngân sách CLB (€{cash}) không đủ để trả phí chuyển nhượng (€{fee})! Vui lòng giảm mức giá đề nghị hoặc chọn hình thức mượn.').replace('{cash}', formatCompactCurrency(cashBalance).slice(1)).replace('{fee}', formatCompactCurrency(offerAmount).slice(1))}
                         </span>
                       </div>
                     )}
