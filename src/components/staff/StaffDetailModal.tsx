@@ -8,6 +8,8 @@ import {
   Sparkles,
   Briefcase,
   FileText,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   transfersApi,
@@ -24,6 +26,7 @@ import { StaffOfferTab } from './StaffOfferTab';
 import { StaffContractTab } from './StaffContractTab';
 import { RenewContractModal } from '../common/RenewContractModal';
 import { getFacepackUrl, formatCurrency } from '../../utils/formatters';
+import { notifyGameToast } from '../../utils/gameToast';
 
 function defaultOfferRole(staffType: string) {
   switch (staffType) {
@@ -69,6 +72,7 @@ export const StaffDetailModal: React.FC<Props> = ({
   const [roleOffered, setRoleOffered] = useState(() => defaultOfferRole(staff.staffType));
   const [submittingOffer, setSubmittingOffer] = useState<boolean>(false);
   const [offerSuccess, setOfferSuccess] = useState<string>('');
+  const [modalNotice, setModalNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [offerError, setOfferError] = useState<string>('');
 
   // Cancel Offer Confirm Modal
@@ -128,9 +132,15 @@ export const StaffDetailModal: React.FC<Props> = ({
       });
       setShowRenewModal(false);
       await loadDetail(staff.id);
-      alert(res.message || t('contract.renew_success', 'Gia hạn hợp đồng thành công!'));
+      setModalNotice({
+        type: 'success',
+        message: res.message || t('contract.renew_success', 'Gia hạn hợp đồng thành công!'),
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'));
+      setModalNotice({
+        type: 'error',
+        message: err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
+      });
     } finally {
       setRenewingContract(false);
     }
@@ -141,11 +151,15 @@ export const StaffDetailModal: React.FC<Props> = ({
       setTerminatingContract(true);
       const res = await transfersApi.terminateStaffContract(staff.id, { club_id: currentClubId });
       setShowTerminateModal(false);
-      alert(res.message || t('contract.terminate_success', 'Chấm dứt hợp đồng thành công!'));
+      notifyGameToast(res.message || t('contract.terminate_success', 'Chấm dứt hợp đồng thành công!'), 'success');
       onOfferSuccess?.();
       onClose();
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || t('contract.terminate_failed', 'Chấm dứt hợp đồng thất bại.'));
+      setShowTerminateModal(false);
+      setModalNotice({
+        type: 'error',
+        message: err.response?.data?.message || err.message || t('contract.terminate_failed', 'Chấm dứt hợp đồng thất bại.'),
+      });
     } finally {
       setTerminatingContract(false);
     }
@@ -156,6 +170,7 @@ export const StaffDetailModal: React.FC<Props> = ({
       setLoading(true);
       setOfferError('');
       setOfferSuccess('');
+      setModalNotice(null);
       const data = await transfersApi.getStaffDetail(staffId, currentClubId);
       setDetail(data);
 
@@ -282,7 +297,8 @@ export const StaffDetailModal: React.FC<Props> = ({
       loadDetail(staff.id);
       if (onOfferSuccess) onOfferSuccess();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể hủy đề nghị');
+      setShowCancelConfirm(false);
+      setOfferError(err.response?.data?.message || err.message || t('player_modal.cancel_offer_failed', 'Không thể hủy đề nghị.'));
     } finally {
       setCancellingOffer(false);
     }
@@ -452,6 +468,38 @@ export const StaffDetailModal: React.FC<Props> = ({
           {/* RIGHT COLUMN: TABS & CONTENT */}
           <div className="pm-right-col">
             {/* Navigation Tabs */}
+            {modalNotice && (
+              <div
+                role={modalNotice.type === 'error' ? 'alert' : 'status'}
+                style={{
+                  margin: '10px 14px 0',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: modalNotice.type === 'error' ? 'var(--game-danger-soft)' : 'var(--game-accent-soft)',
+                  border: `1.5px solid ${modalNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-green-line)'}`,
+                  color: modalNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-success)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {modalNotice.type === 'error' ? <AlertCircle size={16} style={{ flexShrink: 0 }} /> : <CheckCircle2 size={16} style={{ flexShrink: 0 }} />}
+                  <span>{modalNotice.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalNotice(null)}
+                  aria-label={t('common.close', 'Đóng')}
+                  style={{ background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', padding: '2px' }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
             <div className="pm-tabs-bar">
               <button
                 type="button"

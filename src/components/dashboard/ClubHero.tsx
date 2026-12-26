@@ -5,23 +5,52 @@ import { useTranslation } from '../../i18n';
 import { Club, DashboardData } from '../../types';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { ClubCrest } from './ClubCrest';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { notifyGameToast } from '../../utils/gameToast';
 
 export function ClubHero({ club, data }: { club: Club; data: DashboardData['club'] | undefined }) {
   const { t } = useTranslation();
   const { comp } = useTournamentLocale();
   const [copied, setCopied] = useState(false);
+  const [shareModalUrl, setShareModalUrl] = useState<string | null>(null);
   const clubPath = `/clubs/${club.id}`;
   const league = data?.competition_name || club.current_competition?.name;
   const venue = club.stadium?.name || club.stadiums?.[0]?.name || club.city;
   const trophies = data?.trophies_count ?? club.trophiesCount;
 
+  async function tryCopyUrl(url: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        return true;
+      }
+    } catch {
+      // Fallback below
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
   async function shareClub() {
     const url = new URL(clubPath, window.location.origin).href;
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await tryCopyUrl(url);
+    if (ok) {
       setCopied(true);
-    } catch {
-      window.prompt(t('dashboard.share_tooltip'), url);
+      notifyGameToast(t('v2.linkCopied', 'Đã sao chép liên kết câu lạc bộ!'), 'success');
+    } else {
+      setShareModalUrl(url);
     }
   }
 
@@ -51,6 +80,47 @@ export function ClubHero({ club, data }: { club: Club; data: DashboardData['club
           </button>
         </div>
       </div>
+      <ConfirmModal
+        isOpen={Boolean(shareModalUrl)}
+        title={t('dashboard.share_modal_title', 'Chia Sẻ Liên Kết Câu Lạc Bộ')}
+        message={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <span>{t('dashboard.share_modal_desc', 'Sao chép đường dẫn bên dưới để chia sẻ trang hồ sơ câu lạc bộ của bạn:')}</span>
+            <input
+              type="text"
+              readOnly
+              value={shareModalUrl || ''}
+              onFocus={(e) => e.currentTarget.select()}
+              style={{
+                width: '100%',
+                padding: '0.6rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid var(--game-line-strong)',
+                background: 'var(--game-input)',
+                color: 'var(--game-ink)',
+                fontSize: '0.84rem',
+              }}
+            />
+          </div>
+        }
+        confirmText={t('common.copy_link', 'Sao Chép')}
+        cancelText={t('common.close', 'Đóng')}
+        icon={<Share2 size={22} color="var(--game-accent)" />}
+        onConfirm={() => {
+          if (shareModalUrl) {
+            void tryCopyUrl(shareModalUrl).then((ok) => {
+              if (ok) {
+                setCopied(true);
+                notifyGameToast(t('v2.linkCopied', 'Đã sao chép liên kết câu lạc bộ!'), 'success');
+              }
+              setShareModalUrl(null);
+            });
+          } else {
+            setShareModalUrl(null);
+          }
+        }}
+        onClose={() => setShareModalUrl(null)}
+      />
     </section>
   );
 }

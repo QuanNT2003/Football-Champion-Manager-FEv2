@@ -5,6 +5,7 @@ import {
   Calendar,
   DollarSign,
   AlertTriangle,
+  AlertCircle,
   FileCheck,
   UserMinus,
   Clock,
@@ -22,6 +23,7 @@ import { useTranslation } from '../../i18n';
 import { Player, PlayerDetailData } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { playersApi } from '../../services/players.service';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 export interface PlayerContractTabProps {
   player: Player;
@@ -85,6 +87,8 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
   const [updatingListing, setUpdatingListing] = useState<boolean>(false);
   const [listingSuccess, setListingSuccess] = useState<string>('');
   const [listingError, setListingError] = useState<string>('');
+  const [showRemoveListingConfirm, setShowRemoveListingConfirm] = useState<boolean>(false);
+  const [contractNotice, setContractNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const marketVal = Number(
     player.market_value ||
@@ -156,11 +160,12 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
     }
   };
 
-  const handleRemoveListing = async () => {
-    if (!window.confirm(t('contract.confirm_remove_listing', 'Bạn có chắc chắn muốn gỡ cầu thủ khỏi thị trường chuyển nhượng và danh sách cho mượn không?'))) {
-      return;
-    }
+  const handleRemoveListing = () => {
+    setContractNotice(null);
+    setShowRemoveListingConfirm(true);
+  };
 
+  const executeRemoveListing = async () => {
     try {
       setUpdatingListing(true);
       await playersApi.updateTransferListing(String(player.id), false, false, 0);
@@ -180,10 +185,18 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
         detail.status.asking_price = 0;
       }
 
-      alert(t('contract.remove_listing_success', 'Đã gỡ cầu thủ khỏi thị trường chuyển nhượng thành công.'));
+      setShowRemoveListingConfirm(false);
+      setContractNotice({
+        type: 'success',
+        message: t('contract.remove_listing_success', 'Đã gỡ cầu thủ khỏi thị trường chuyển nhượng thành công.'),
+      });
       onPlayerUpdated?.();
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || t('contract.remove_listing_failed', 'Gỡ khỏi thị trường thất bại.'));
+      setShowRemoveListingConfirm(false);
+      setContractNotice({
+        type: 'error',
+        message: err.response?.data?.message || err.message || t('contract.remove_listing_failed', 'Gỡ khỏi thị trường thất bại.'),
+      });
     } finally {
       setUpdatingListing(false);
     }
@@ -216,6 +229,37 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {contractNotice && (
+        <div
+          role={contractNotice.type === 'error' ? 'alert' : 'status'}
+          style={{
+            padding: '0.85rem 1.1rem',
+            borderRadius: '10px',
+            background: contractNotice.type === 'error' ? 'var(--game-danger-soft)' : 'var(--game-accent-soft)',
+            border: `1.5px solid ${contractNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-green-line)'}`,
+            color: contractNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-success)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            fontSize: '0.86rem',
+            fontWeight: 700,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            {contractNotice.type === 'error' ? <AlertCircle size={17} style={{ flexShrink: 0 }} /> : <CheckCircle2 size={17} style={{ flexShrink: 0 }} />}
+            <span>{contractNotice.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setContractNotice(null)}
+            aria-label={t('common.close', 'Đóng')}
+            style={{ background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', padding: '2px' }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
       {/* Banner thông báo hợp đồng mượn cầu thủ */}
       {contract.is_loan_contract && (
         <div
@@ -1025,6 +1069,17 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={showRemoveListingConfirm}
+        title={t('contract.remove_listing_title', 'Gỡ Khỏi Thị Trường Chuyển Nhượng')}
+        message={t('contract.confirm_remove_listing', 'Bạn có chắc chắn muốn gỡ cầu thủ khỏi thị trường chuyển nhượng và danh sách cho mượn không?')}
+        confirmText={t('contract.remove_listing_confirm', 'Xác Nhận Gỡ')}
+        variant="warning"
+        isLoading={updatingListing}
+        onConfirm={executeRemoveListing}
+        onClose={() => setShowRemoveListingConfirm(false)}
+      />
     </div>
   );
 };

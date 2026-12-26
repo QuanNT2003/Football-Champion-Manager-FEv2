@@ -1,11 +1,12 @@
 const MatchDetailView = lazy(() => import('./components/MatchDetailView').then(module => ({ default: module.MatchDetailView })));
-import { useState, useEffect, useCallback, lazy } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Club, Player, TimelineData, User } from './types';
 import { clubsApi } from './services/clubs.service';
 import { playersApi } from './services/players.service';
 import { PLAYER_PROFILE_UPDATED, type PlayerEditResult } from './services/player-edit.service';
 import { CLUB_BALANCE_UPDATED, type ClubBalanceUpdate } from './utils/financeEvents';
+import { GAME_TOAST_EVENT, type GameToastPayload, type GameToastVariant } from './utils/gameToast';
 import { gameWorldApi } from './services/gameWorld.service';
 import { authApi } from './services/auth.service';
 
@@ -45,7 +46,19 @@ export function App() {
   const [timeline, setTimeline] = useState<TimelineData | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
-  const [globalNotification, setGlobalNotification] = useState<string | null>(null);
+  const [globalNotification, setGlobalNotification] = useState<GameToastPayload | null>(null);
+  const notificationTimerRef = useRef<number | null>(null);
+
+  const showGlobalNotification = useCallback((message: string, variant: GameToastVariant = 'success') => {
+    if (notificationTimerRef.current) {
+      window.clearTimeout(notificationTimerRef.current);
+    }
+    setGlobalNotification({ message, variant });
+    notificationTimerRef.current = window.setTimeout(() => {
+      setGlobalNotification(null);
+      notificationTimerRef.current = null;
+    }, 4000);
+  }, []);
 
   useEffect(() => {
     const updateBalances = (event: Event) => {
@@ -64,10 +77,20 @@ export function App() {
         financial_accounts: current.financial_accounts?.map(account => ({ ...account, gold_balance: result.gold })),
       } : current);
     };
+    const onGameToast = (event: Event) => {
+      const detail = (event as CustomEvent<GameToastPayload>).detail;
+      if (detail?.message) showGlobalNotification(detail.message, detail.variant || 'success');
+    };
     window.addEventListener(PLAYER_PROFILE_UPDATED, updateGold);
     window.addEventListener(CLUB_BALANCE_UPDATED, updateBalances);
-    return () => { window.removeEventListener(PLAYER_PROFILE_UPDATED, updateGold); window.removeEventListener(CLUB_BALANCE_UPDATED, updateBalances); };
-  }, []);
+    window.addEventListener(GAME_TOAST_EVENT, onGameToast);
+    return () => {
+      window.removeEventListener(PLAYER_PROFILE_UPDATED, updateGold);
+      window.removeEventListener(CLUB_BALANCE_UPDATED, updateBalances);
+      window.removeEventListener(GAME_TOAST_EVENT, onGameToast);
+      if (notificationTimerRef.current) window.clearTimeout(notificationTimerRef.current);
+    };
+  }, [showGlobalNotification]);
 
   const loadClubSquad = async (clubId: string) => {
     try {
@@ -165,17 +188,15 @@ export function App() {
   const handleUpgradeFacility = async (facilityId: string) => {
     if (!club) return;
     await clubsApi.upgradeFacility(club.id, facilityId);
-    setGlobalNotification(t('app.upgrade_success', 'Cơ sở vật chất đã bắt đầu nâng cấp thành công!'));
+    showGlobalNotification(t('app.upgrade_success', 'Cơ sở vật chất đã bắt đầu nâng cấp thành công!'), 'success');
     await refreshClubData();
-    setTimeout(() => setGlobalNotification(null), 3500);
   };
 
   const handleUpgradeStadium = async () => {
     if (!club) return;
     await clubsApi.upgradeStadium(club.id);
-    setGlobalNotification(t('facilities.stadium_started'));
+    showGlobalNotification(t('facilities.stadium_started'), 'success');
     await refreshClubData();
-    setTimeout(() => setGlobalNotification(null), 3500);
   };
 
   const handleUpdateTransferListing = async (
@@ -186,11 +207,10 @@ export function App() {
   ) => {
     try {
       await playersApi.updateTransferListing(playerId, isTransfer, isLoan, price);
-      setGlobalNotification(t('app.market_status_updated', 'Cập nhật trạng thái thị trường chuyển nhượng thành công!'));
+      showGlobalNotification(t('app.market_status_updated', 'Cập nhật trạng thái thị trường chuyển nhượng thành công!'), 'success');
       if (club) loadClubSquad(club.id);
-      setTimeout(() => setGlobalNotification(null), 3500);
     } catch (err: any) {
-      alert(err.response?.data?.message || t('app.market_update_failed', 'Không thể cập nhật danh sách chuyển nhượng'));
+      showGlobalNotification(err.response?.data?.message || t('app.market_update_failed', 'Không thể cập nhật danh sách chuyển nhượng'), 'error');
     }
   };
 

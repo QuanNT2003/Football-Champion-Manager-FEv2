@@ -160,6 +160,7 @@ export const TacticsView: React.FC<Props> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [savedSuccess, setSavedSuccess] = useState<string>('');
+  const [tacticsError, setTacticsError] = useState<string>('');
 
   // Load Formations and Saved Club Tactic from DB
   useEffect(() => {
@@ -461,7 +462,8 @@ export const TacticsView: React.FC<Props> = ({
     e.stopPropagation();
     const emptyIndex = substitutes.findIndex((s) => s === null);
     if (emptyIndex === -1) {
-      alert(t('tactics.sub_full_alert', 'Băng ghế dự bị đã đủ 9 cầu thủ! Hãy chọn một ghế để đổi chỗ.'));
+      setTacticsError(t('tactics.sub_full_alert', 'Băng ghế dự bị đã đủ 9 cầu thủ! Hãy chọn một ghế để đổi chỗ.'));
+      setTimeout(() => setTacticsError(''), 4000);
       return;
     }
     setSubstitutes((prev) => {
@@ -714,8 +716,9 @@ export const TacticsView: React.FC<Props> = ({
       });
 
       setIsModified(false);
+      setTacticsError('');
     } catch (err: any) {
-      alert(err.response?.data?.message || t('tactics.save_failed', 'Không thể lưu chiến thuật'));
+      setTacticsError(err.response?.data?.message || t('tactics.save_failed', 'Không thể lưu chiến thuật'));
     } finally {
       setSaving(false);
     }
@@ -963,6 +966,38 @@ export const TacticsView: React.FC<Props> = ({
             <div className="tactics-alert-success">
               <CheckCircle2 size={18} />
               <span>{savedSuccess}</span>
+            </div>
+          )}
+
+          {tacticsError && (
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                background: 'var(--game-danger-soft)',
+                border: '1px solid var(--game-danger)',
+                color: 'var(--game-danger)',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AlertCircle size={17} style={{ flexShrink: 0 }} />
+                <span>{tacticsError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTacticsError('')}
+                aria-label={t('common.close', 'Đóng')}
+                style={{ background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', padding: '2px' }}
+              >
+                <X size={15} />
+              </button>
             </div>
           )}
 

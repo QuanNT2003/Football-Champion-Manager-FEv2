@@ -1,7 +1,8 @@
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { Club, Player, TimelineData, User } from '../types';
+import type { GameToastPayload } from '../utils/gameToast';
 import { FeatureFrame } from '../components/shell/FeatureFrame';
 import { GameTopBar } from '../components/shell/GameTopBar';
 import { GameSidebar } from '../components/shell/GameSidebar';
@@ -14,7 +15,7 @@ interface Props {
   timeline: TimelineData | null;
   players: Player[];
   selectedPlayer: Player | null;
-  globalNotification: string | null;
+  globalNotification: GameToastPayload | string | null;
   onLogout: () => void;
   loadClubSquad: (clubId: string) => Promise<void> | void;
   setSelectedPlayer: (player: Player | null) => void;
@@ -42,9 +43,33 @@ export function GameLayout({
           </FeatureFrame>
         </main>
       </div>
-      {globalNotification && (
-        <div className="game-toast" role="status"><CheckCircle2 size={20} /> {globalNotification}</div>
-      )}
+      {globalNotification && (() => {
+        const toast: GameToastPayload = typeof globalNotification === 'string'
+          ? { message: globalNotification, variant: 'success' }
+          : globalNotification;
+        const isError = toast.variant === 'error';
+        const isWarning = toast.variant === 'warning';
+        return (
+          <div
+            className="game-toast"
+            role={isError ? 'alert' : 'status'}
+            style={isError ? {
+              background: 'var(--game-danger-soft)',
+              border: '1.5px solid var(--game-danger)',
+              color: 'var(--game-danger)',
+              zIndex: 100001,
+            } : isWarning ? {
+              background: 'var(--game-gold-soft)',
+              border: '1.5px solid var(--game-gold)',
+              color: 'var(--game-gold)',
+              zIndex: 100001,
+            } : { zIndex: 100001 }}
+          >
+            {isError ? <AlertCircle size={20} style={{ color: 'var(--game-danger)' }} /> : isWarning ? <AlertTriangle size={20} style={{ color: 'var(--game-gold)' }} /> : <CheckCircle2 size={20} />}
+            <span>{toast.message}</span>
+          </div>
+        );
+      })()}
       {selectedPlayer && (
         <PlayerDetailModal
           player={selectedPlayer}

@@ -17,6 +17,7 @@ import React, { useState, useEffect } from 'react';
 import { Player, PlayerDetailData } from '../../types';
 import { formatCurrency, formatNumber, getFacepackUrl } from '../../utils/formatters';
 import { formatSquadLimitError } from '../../utils/squadLimits';
+import { notifyGameToast } from '../../utils/gameToast';
 import { playersApi } from '../../services/players.service';
 import { transfersApi } from '../../services/transfers.service';
 import {
@@ -75,6 +76,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const [profileRevision, setProfileRevision] = useState(0);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [isMovingSquad, setIsMovingSquad] = useState<boolean>(false);
+  const [modalNotice, setModalNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const handleDirectMoveSquad = async () => {
     const currentSquadType = detail?.squad_type || player.squad_type;
@@ -94,7 +96,10 @@ export const PlayerDetailModal: React.FC<Props> = ({
       onPlayerUpdated?.();
     } catch (err: any) {
       console.error('Failed to move player squad:', err);
-      alert(formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình'));
+      setModalNotice({
+        type: 'error',
+        message: formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình'),
+      });
     } finally {
       setIsMovingSquad(false);
     }
@@ -411,6 +416,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
     try {
       setLoading(true);
       setProfileError(false);
+    setModalNotice(null);
       const data: any = await playersApi.getPlayerById(id, currentClubId ? String(currentClubId) : undefined);
       setDetail(data);
     } catch (err) {
@@ -431,9 +437,15 @@ export const PlayerDetailModal: React.FC<Props> = ({
       });
       setShowRenewModal(false);
       await fetchPlayerDetail(player.id);
-      alert(res.message || t('contract.renew_success', 'Gia hạn hợp đồng thành công!'));
+      setModalNotice({
+        type: 'success',
+        message: res.message || t('contract.renew_success', 'Gia hạn hợp đồng thành công!'),
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'));
+      setModalNotice({
+        type: 'error',
+        message: err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
+      });
     } finally {
       setRenewingContract(false);
     }
@@ -444,11 +456,15 @@ export const PlayerDetailModal: React.FC<Props> = ({
       setTerminatingContract(true);
       const res = await transfersApi.terminatePlayerContract(player.id, { club_id: currentClubId });
       setShowTerminateModal(false);
-      alert(res.message || t('contract.terminate_success', 'Chấm dứt hợp đồng thành công!'));
+      notifyGameToast(res.message || t('contract.terminate_success', 'Chấm dứt hợp đồng thành công!'), 'success');
       onOfferSuccess?.();
       onClose();
     } catch (err: any) {
-      alert(err.response?.data?.message || err.message || t('contract.terminate_failed', 'Chấm dứt hợp đồng thất bại.'));
+      setShowTerminateModal(false);
+      setModalNotice({
+        type: 'error',
+        message: err.response?.data?.message || err.message || t('contract.terminate_failed', 'Chấm dứt hợp đồng thất bại.'),
+      });
     } finally {
       setTerminatingContract(false);
     }
@@ -460,6 +476,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
     setLoading(true);
     setDetail(null);
     setProfileError(false);
+    setModalNotice(null);
     playersApi
       .getPlayerById(player.id, currentClubId ? String(currentClubId) : undefined)
       .then((data: any) => {
@@ -856,6 +873,38 @@ export const PlayerDetailModal: React.FC<Props> = ({
           {/* RIGHT COLUMN: TABS & CONTENT */}
           <div className="pm-right-col">
             <PlayerAvailabilityPanel player={player} detail={detail} loading={loading} />
+            {modalNotice && (
+              <div
+                role={modalNotice.type === 'error' ? 'alert' : 'status'}
+                style={{
+                  margin: '10px 14px 0',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: modalNotice.type === 'error' ? 'var(--game-danger-soft)' : 'var(--game-accent-soft)',
+                  border: `1.5px solid ${modalNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-green-line)'}`,
+                  color: modalNotice.type === 'error' ? 'var(--game-danger)' : 'var(--game-success)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {modalNotice.type === 'error' ? <AlertCircle size={16} style={{ flexShrink: 0 }} /> : <CheckCircle2 size={16} style={{ flexShrink: 0 }} />}
+                  <span>{modalNotice.message}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalNotice(null)}
+                  aria-label={t('common.close', 'Đóng')}
+                  style={{ background: 'transparent', border: 0, color: 'inherit', cursor: 'pointer', display: 'inline-flex', padding: '2px' }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
             {/* Tabs Navigation Header */}
             <div className="pm-tabs-bar">
               {!isOwnClub && canViewConfidential && detail?.scouting_expires_at && <span className="pm-scouting-access" role="status" style={{ padding: '10px', fontSize: '12px', color: 'var(--game-accent)' }}>{t('scouting.modalAccess')} {new Date(detail.scouting_expires_at).toLocaleString()}</span>}
