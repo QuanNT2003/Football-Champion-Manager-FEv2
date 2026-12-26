@@ -48,7 +48,7 @@ export const TrophyHeroBanner: React.FC<TrophyHeroBannerProps> = ({
             <span className="trophy-header-badge">{t('trophies.cabinet_title')}</span>
             <span className="trophy-est-pill">{t('trophies.founded_year', { year: foundedYear })}</span>
           </div>
-          <h1 className="trophy-club-title">{club?.name || 'Câu Lạc Bộ Bóng Đá'}</h1>
+          <h1 className="trophy-club-title">{club?.name || t('club_detail.default_name')}</h1>
           <p className="trophy-club-subtitle">{t('trophies.cabinet_subtitle')}</p>
         </div>
       </div>

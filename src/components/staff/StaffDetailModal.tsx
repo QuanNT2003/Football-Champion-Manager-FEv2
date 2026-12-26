@@ -80,6 +80,43 @@ export const StaffDetailModal: React.FC<Props> = ({
   const [renewingContract, setRenewingContract] = useState<boolean>(false);
   const [showTerminateModal, setShowTerminateModal] = useState<boolean>(false);
   const [terminatingContract, setTerminatingContract] = useState<boolean>(false);
+  const [changingRole, setChangingRole] = useState(false);
+  const [roleChangeNotice, setRoleChangeNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [showChangeRoleConfirm, setShowChangeRoleConfirm] = useState(false);
+  const [pendingRole, setPendingRole] = useState('');
+
+  const requestChangeStaffRole = (role: string) => {
+    setPendingRole(role);
+    setRoleChangeNotice(null);
+    setShowChangeRoleConfirm(true);
+  };
+
+  const handleChangeStaffRole = async () => {
+    if (!pendingRole) return;
+    try {
+      setChangingRole(true);
+      setRoleChangeNotice(null);
+      const res = await transfersApi.changeStaffRole(staff.id, { role: pendingRole, club_id: currentClubId });
+      setShowChangeRoleConfirm(false);
+      setPendingRole('');
+      await loadDetail(staff.id);
+      setRoleChangeNotice({ type: 'success', message: t('contract.change_role_success', res.message) });
+      onOfferSuccess?.();
+    } catch (err: any) {
+      const messages: Record<string, string> = {
+        STAFF_ROLE_INVALID: t('contract.change_role_invalid', 'Vai trò nhân sự không hợp lệ.'),
+        STAFF_ACTIVE_CONTRACT_NOT_FOUND: t('contract.change_role_missing_contract', 'Không tìm thấy hợp đồng đang hiệu lực của nhân sự.'),
+        STAFF_ROLE_UNCHANGED: t('contract.change_role_unchanged', 'Nhân sự đã đảm nhiệm vai trò này.'),
+        STAFF_ROLE_SLOT_OCCUPIED: t('contract.change_role_slot_occupied', 'Vai trò này đã có người đảm nhiệm tại CLB.'),
+      };
+      const code = err.response?.data?.code;
+      setShowChangeRoleConfirm(false);
+      setPendingRole('');
+      setRoleChangeNotice({ type: 'error', message: messages[code] || t('contract.change_role_failed', 'Không thể đổi vai trò nhân sự.') });
+    } finally {
+      setChangingRole(false);
+    }
+  };
 
   const handleRenewStaffContract = async (data: { additionalSeasons: number; proposedWage: number }) => {
     try {
@@ -224,7 +261,12 @@ export const StaffDetailModal: React.FC<Props> = ({
       loadDetail(staff.id);
       if (onOfferSuccess) onOfferSuccess();
     } catch (err: any) {
-      setOfferError(err.response?.data?.message || t('staff.offer_failed', 'Không thể gửi lời đề nghị, vui lòng thử lại'));
+      const errorCode = err.response?.data?.code;
+      const codeMessage: Record<string, string> = {
+        STAFF_ROLE_SLOT_OCCUPIED: t('staff.offer_role_occupied', 'CLB đã có nhân sự đảm nhiệm vai trò này.'),
+        STAFF_ROLE_SLOT_RESERVED: t('staff.offer_role_reserved', 'Vai trò này đã được giữ chỗ bởi một đề nghị đang chờ.'),
+      };
+      setOfferError(codeMessage[errorCode] || err.response?.data?.message || t('staff.offer_failed', 'Không thể gửi lời đề nghị, vui lòng thử lại'));
     } finally {
       setSubmittingOffer(false);
     }
@@ -486,6 +528,9 @@ export const StaffDetailModal: React.FC<Props> = ({
                       isCurrentOwnStaff={isCurrentOwnStaff}
                       onOpenRenewModal={() => setShowRenewModal(true)}
                       onOpenTerminateModal={() => setShowTerminateModal(true)}
+                      onChangeRole={requestChangeStaffRole}
+                      changingRole={changingRole}
+                      roleChangeNotice={roleChangeNotice}
                     />
                   )}
                 </>
@@ -495,6 +540,18 @@ export const StaffDetailModal: React.FC<Props> = ({
         </div>
 
         {/* CANCEL CONFIRM MODAL */}
+        <ConfirmModal
+          isOpen={showChangeRoleConfirm}
+          title={t('contract.change_role_confirm_title', 'Xác nhận đổi vai trò')}
+          message={t('contract.change_role_confirm', 'Hợp đồng hiện tại sẽ kết thúc ngay và hợp đồng mới bắt đầu hôm nay. Tiếp tục?')}
+          confirmText={t('contract.change_role_confirm_button', 'Ký hợp đồng mới')}
+          cancelText={t('common.cancel', 'Hủy')}
+          variant="primary"
+          isLoading={changingRole}
+          onConfirm={handleChangeStaffRole}
+          onClose={() => { if (!changingRole) { setShowChangeRoleConfirm(false); setPendingRole(''); } }}
+        />
+
         <ConfirmModal
           isOpen={showCancelConfirm}
           title={t('staff.confirm_cancel_title', 'Xác Nhận Hủy Đề Nghị Tuyển Mộ')}

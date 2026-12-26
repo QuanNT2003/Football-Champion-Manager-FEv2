@@ -14,6 +14,7 @@ export function ScoutingView({ clubId, onSelectPlayer }: { clubId: string; onSel
   const [data, setData] = useState<ScoutingOverview | null>(null);
   const [options, setOptions] = useState<FilterOptionsResponse | null>(null);
   const [filters, setFilters] = useState<SkillFilterValues>({ attributes: {} });
+  const [styleId, setStyleId] = useState('');
   const [scope, setScope] = useState<ScoutingScope>('ALL');
   const [staffId, setStaffId] = useState('');
   const [search, setSearch] = useState('');
@@ -77,14 +78,15 @@ export function ScoutingView({ clubId, onSelectPlayer }: { clubId: string; onSel
     if (busy.current || !data || data.active || !staffId) return;
     busy.current = true; revision.current++; setSubmitting(true); setError('');
     try {
-      await scoutingApi.start(clubId, staffId, { ...filters, status: scope, search: search.trim() || undefined, maxWage: maxWage === '' ? undefined : Number(maxWage) });
+      await scoutingApi.start(clubId, staffId, { ...filters, styleId: styleId ? Number(styleId) : undefined, status: scope, search: search.trim() || undefined, maxWage: maxWage === '' ? undefined : Number(maxWage) });
       const value = await scoutingApi.overview(clubId, page);
       if (alive.current) accept(value);
     } catch (err) { if (alive.current) setError(errorText(err)); }
     finally { busy.current = false; if (alive.current) setSubmitting(false); }
   };
   const scout = data?.scouts.find(s => s.id === staffId);
-  const filterCount = Object.keys(filters.attributes).length + Object.entries(filters).filter(([key, value]) => !['attributes', 'status'].includes(key) && value != null && value !== '' && value !== 'ALL').length;
+  const filterCount = Object.keys(filters.attributes).length + Number(Boolean(styleId)) + Object.entries(filters).filter(([key, value]) => !['attributes', 'status'].includes(key) && value != null && value !== '' && value !== 'ALL').length;
+  const selectedStyle = data?.playStyles.find(style => String(style.id) === styleId);
   const active = data?.active;
   const progress = active ? Math.min(100, Math.max(0, (now - Date.parse(active.startedAt)) / (Date.parse(active.completesAt) - Date.parse(active.startedAt)) * 100)) : 0;
 
@@ -108,8 +110,8 @@ export function ScoutingView({ clubId, onSelectPlayer }: { clubId: string; onSel
             <label>{t('scouting.maxWage')}<input type="number" min={0} max={data.rules.maxWage} step={1} value={maxWage} onChange={e => setMaxWage(e.target.value)} disabled={submitting} placeholder={String(data.rules.maxWage)} /></label>
           </div>
           {!data.scouts.length && <p className="scouting-note">{t('scouting.noScouts')} <Link to="/transfers?tab=staff">{t('scouting.hireScout')}</Link></p>}
-          <div className="scouting-filter-summary"><span>{t('scouting.criteria')}: {filters.position && filters.position !== 'ALL' ? filters.position : t('scouting.anyPosition')} · {filters.minAge ?? '—'}–{filters.maxAge ?? '—'} {t('scouting.age')} · OVR {filters.minOvr ?? '—'}–{filters.maxOvr ?? '—'} · {formatCurrency(filters.minPrice ?? 0)}–{filters.maxPrice != null ? formatCurrency(filters.maxPrice) : '∞'}</span><button className="scouting-button" onClick={() => setFilterOpen(true)} disabled={submitting}><SlidersHorizontal size={16} />{t('scouting.filters')} {filterCount > 0 && `(${filterCount})`}</button></div>
-          <div className="scouting-coach"><h4><Sparkles size={16} />{t('scouting.coachAdvice')}</h4>{!data.recommendation.coach ? <p>{t('scouting.noCoach')}</p> : <><p>{data.recommendation.coach} {data.recommendation.formation && `· ${data.recommendation.formation}`} · {t('scouting.depthNote')}</p><div className="scouting-needs">{data.recommendation.needs.map(need => <button className="scouting-button" key={need.position} disabled={submitting} onClick={() => setFilters({ attributes: {}, position: need.position, minOvr: Math.min(data.rules.maxOvr, need.minOvr), maxAge: 27 })}><strong>{need.position}</strong> {need.available}/{need.required} · {t('scouting.need')} {need.deficit}</button>)}</div>{data.recommendation.needs.length === 0 && <p>{t('scouting.noNeeds')}</p>}</>}</div>
+          <div className="scouting-filter-summary"><span>{t('scouting.criteria')}: {filters.position && filters.position !== 'ALL' ? filters.position : t('scouting.anyPosition')} · {filters.minAge ?? '—'}–{filters.maxAge ?? '—'} {t('scouting.age')} · OVR {filters.minOvr ?? '—'}–{filters.maxOvr ?? '—'} · {formatCurrency(filters.minPrice ?? 0)}–{filters.maxPrice != null ? formatCurrency(filters.maxPrice) : '∞'}{selectedStyle && ` · ${t('scouting.playStyle')}: ${language === 'vi' ? selectedStyle.name_vi : selectedStyle.name}`}</span><button className="scouting-button" onClick={() => setFilterOpen(true)} disabled={submitting}><SlidersHorizontal size={16} />{t('scouting.filters')} {filterCount > 0 && `(${filterCount})`}</button></div>
+          <div className="scouting-coach"><h4><Sparkles size={16} />{t('scouting.coachAdvice')}</h4>{!data.recommendation.coach ? <p>{t('scouting.noCoach')}</p> : <><p>{data.recommendation.coach} {data.recommendation.formation && `· ${data.recommendation.formation}`} · {t('scouting.depthNote')}</p><div className="scouting-needs">{data.recommendation.needs.map(need => <button className="scouting-button scouting-need" key={need.position} disabled={submitting} onClick={() => setFilters({ attributes: {}, position: need.position, minOvr: Math.min(data.rules.maxOvr, need.minOvr), maxAge: 27 })}><span><strong>{need.position}</strong> {need.available}/{need.required} · {t('scouting.need')} {need.deficit}</span>{need.roleSuggestions.length > 0 && <small>{t('tactics_roles.style')}: {need.roleSuggestions.map(role => t(`player_status.role_${role}`, role)).join(' / ')}</small>}</button>)}</div>{data.recommendation.needs.length === 0 && <p>{t('scouting.noNeeds')}</p>}</>}</div>
           <div className="scouting-start"><p>{scout && <strong>{scout.suitabilityChance}% {t('scouting.matchChance')}. </strong>}{t('scouting.mismatchNote')}</p><button className="scouting-button scouting-primary" disabled={!staffId || submitting} onClick={() => void start()}>{submitting ? <Loader2 size={17} className="animate-spin" /> : <Binoculars size={17} />}{t('scouting.start')}</button></div>
         </>}
       </section>
@@ -122,6 +124,6 @@ export function ScoutingView({ clubId, onSelectPlayer }: { clubId: string; onSel
         {data.totalPages > 1 && <nav className="scouting-pagination" aria-label={t('scouting.results')}><button className="scouting-button" disabled={page === 1 || loading || submitting} onClick={() => { setLoading(true); setPage(p => p - 1); }}>{t('scouting.previous')}</button><span>{page} / {data.totalPages}</span><button className="scouting-button" disabled={page >= data.totalPages || loading || submitting} onClick={() => { setLoading(true); setPage(p => p + 1); }}>{t('scouting.next')}</button></nav>}
       </section>
     </>}
-    <PlayerSkillFilterModal isOpen={filterOpen} onClose={() => setFilterOpen(false)} filterOptions={options} currentValues={filters} hideStatus onApply={value => { setFilters(value); setFilterOpen(false); }} onReset={() => setFilters({ attributes: {} })} />
+    <PlayerSkillFilterModal isOpen={filterOpen} onClose={() => setFilterOpen(false)} filterOptions={options} currentValues={filters} hideStatus styleOptions={data?.playStyles} currentStyleId={styleId} onStyleApply={setStyleId} onApply={value => { setFilters(value); setFilterOpen(false); }} onReset={() => { setFilters({ attributes: {} }); setStyleId(''); }} />
   </div>;
 }

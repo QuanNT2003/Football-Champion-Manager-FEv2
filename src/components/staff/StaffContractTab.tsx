@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FileText,
+  CheckCircle2,
+  CircleAlert,
   Calendar,
   DollarSign,
   AlertTriangle,
@@ -21,6 +23,9 @@ export interface StaffContractTabProps {
   isCurrentOwnStaff: boolean;
   onOpenRenewModal: () => void;
   onOpenTerminateModal: () => void;
+  onChangeRole: (role: string) => void;
+  changingRole: boolean;
+  roleChangeNotice: { type: 'success' | 'error'; message: string } | null;
 }
 
 export const StaffContractTab: React.FC<StaffContractTabProps> = ({
@@ -29,8 +34,12 @@ export const StaffContractTab: React.FC<StaffContractTabProps> = ({
   isCurrentOwnStaff,
   onOpenRenewModal,
   onOpenTerminateModal,
+  onChangeRole,
+  changingRole,
+  roleChangeNotice,
 }) => {
   const { t } = useTranslation();
+  const [nextRole, setNextRole] = useState('');
 
   const contract = detail?.currentContract;
 
@@ -61,6 +70,12 @@ export const StaffContractTab: React.FC<StaffContractTabProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {roleChangeNotice && (
+        <div role={roleChangeNotice.type === 'error' ? 'alert' : 'status'} aria-live="polite" style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.9rem 1rem', borderRadius: 12, border: `1px solid ${roleChangeNotice.type === 'success' ? 'var(--game-green-line)' : 'var(--game-danger-line)'}`, background: roleChangeNotice.type === 'success' ? 'var(--game-accent-soft)' : 'var(--game-danger-soft)', color: roleChangeNotice.type === 'success' ? 'var(--game-success)' : 'var(--game-danger)', fontWeight: 700, boxShadow: '0 4px 12px rgba(0,0,0,0.12)' }}>
+          {roleChangeNotice.type === 'success' ? <CheckCircle2 size={18} /> : <CircleAlert size={18} />}
+          <span>{roleChangeNotice.message}</span>
+        </div>
+      )}
       {/* Expiration Banner Alert if <= 1 season */}
       {isExpiringSoon && (
         <div
@@ -300,6 +315,11 @@ export const StaffContractTab: React.FC<StaffContractTabProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <select aria-label={t('contract.new_role_label')} value={nextRole} onChange={e => setNextRole(e.target.value)} disabled={changingRole} style={{ minWidth: 190, padding: '0.55rem', borderRadius: 8, border: '1px solid var(--game-line)', background: 'var(--game-input)', color: 'var(--game-text)' }}>
+              <option value="">{t('contract.change_role_placeholder', 'Đổi vai trò…')}</option>
+              {['HEAD_COACH','ASSISTANT_COACH','HEAD_COACH_YOUTH','ASSISTANT_COACH_YOUTH','FITNESS_COACH','GOALKEEPING_COACH','SCOUT','PHYSIO','YOUTH_DIRECTOR','SCOUT_DIRECTOR','PHYSIO_DIRECTOR','FINANCIAL_DIRECTOR'].filter(role => role !== (contract.role || staff.role || staff.staffType)).map(role => <option key={role} value={role}>{t(`staff.role_${role}`, role.replaceAll('_', ' '))}</option>)}
+            </select>
+            <button type="button" className="btn btn-primary" disabled={!nextRole || changingRole} onClick={() => void onChangeRole(nextRole)}>{changingRole ? t('contract.change_role_loading', 'Đang ký…') : t('contract.change_role_button', 'Ký hợp đồng đổi vai trò')}</button>
             {/* Button Gia hạn (chỉ hiện khi còn 1 mùa nữa hết hạn hoặc sắp hết hạn) */}
             {isExpiringSoon && (
               <button

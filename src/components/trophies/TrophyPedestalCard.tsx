@@ -60,7 +60,7 @@ export const TrophyPedestalCard: React.FC<TrophyPedestalCardProps> = ({ item, on
       onClick={() => onSelect(item)}
       role="button"
       tabIndex={0}
-      title="Nhấn để xem chi tiết từng mùa giải"
+      title={t('trophies.view_details')}
     >
       <div className="pedestal-glow-fx" />
 

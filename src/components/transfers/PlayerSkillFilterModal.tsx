@@ -15,7 +15,8 @@ import {
   Plus,
   Globe,
   DollarSign,
-  UserCheck
+  UserCheck,
+  Sparkles,
 } from 'lucide-react';
 import { FilterOptionsResponse } from '../../services/transfers.service';
 
@@ -34,6 +35,9 @@ export interface SkillFilterValues {
 
 interface PlayerSkillFilterModalProps {
   hideStatus?: boolean;
+  styleOptions?: { id: number; name: string; name_vi: string }[];
+  currentStyleId?: string;
+  onStyleApply?: (styleId: string) => void;
   isOpen: boolean;
   onClose: () => void;
   filterOptions: FilterOptionsResponse | null;
@@ -149,8 +153,11 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   onApply,
   onReset,
   hideStatus = false,
+  styleOptions,
+  currentStyleId = '',
+  onStyleApply,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   // Filter States
   const [status, setStatus] = useState<'ALL' | 'FREE' | 'LOAN' | 'TRANSFER'>(currentValues.status || 'ALL');
@@ -163,6 +170,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   const [minOvr, setMinOvr] = useState<number | undefined>(currentValues.minOvr);
   const [maxOvr, setMaxOvr] = useState<number | undefined>(currentValues.maxOvr);
   const [attributes, setAttributes] = useState<Record<string, number>>({ ...currentValues.attributes });
+  const [styleId, setStyleId] = useState(currentStyleId);
 
   // Country Autocomplete State
   const [countrySearchText, setCountrySearchText] = useState('');
@@ -183,10 +191,11 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
       setMinOvr(currentValues.minOvr);
       setMaxOvr(currentValues.maxOvr);
       setAttributes({ ...currentValues.attributes });
+      setStyleId(currentStyleId);
       setCountrySearchText('');
       setIsCountryDropdownOpen(false);
     }
-  }, [isOpen, currentValues]);
+  }, [isOpen, currentValues, currentStyleId]);
 
   // Handle click outside country dropdown
   useEffect(() => {
@@ -247,8 +256,9 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
     for (const val of Object.values(attributes)) {
       if (val > 0) count++;
     }
+    if (styleOptions?.length && styleId) count++;
     return count;
-  }, [status, position, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes]);
+  }, [status, position, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes, styleOptions, styleId]);
 
   if (!isOpen) return null;
 
@@ -287,11 +297,14 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
     setMinOvr(undefined);
     setMaxOvr(undefined);
     setAttributes({});
+    setStyleId('');
+    onStyleApply?.('');
     setCountrySearchText('');
     onReset();
   };
 
   const handleApply = () => {
+    onStyleApply?.(styleId);
     onApply({
       status,
       position,
@@ -576,6 +589,17 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
                 })}
               </div>
             </div>
+            {styleOptions?.length ? (
+              <div style={{ marginTop: '1rem', maxWidth: '460px', padding: '0.85rem 1rem', border: '1px solid var(--game-line)', borderRadius: '10px', background: 'var(--game-raised)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.45rem', color: 'var(--game-muted)', fontSize: '0.78rem', fontWeight: 700 }}>
+                  <Sparkles size={14} color="var(--game-accent)" />{t('scouting.playStyle')}
+                </label>
+                <select value={styleId} onChange={event => setStyleId(event.target.value)} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', border: '1px solid var(--game-line-strong)', borderRadius: '7px', padding: '0.65rem 0.75rem', background: 'var(--game-surface)', color: 'var(--game-ink)', font: 'inherit', fontSize: '0.82rem' }}>
+                  <option value="">{t('scouting.anyStyle')}</option>
+                  {styleOptions.map(style => <option key={style.id} value={style.id}>{language === 'vi' ? style.name_vi : style.name}</option>)}
+                </select>
+              </div>
+            ) : null}
           </div>
 
           {/* SECTION 2: QUỐC GIA & THÔNG SỐ CƠ BẢN (TUỔI, OVR, GIÁ) */}

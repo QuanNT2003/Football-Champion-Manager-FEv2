@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Trophy,
@@ -16,6 +16,7 @@ import {
 import { Competition, StandingItem, GroupStandings, PlayerStat } from '../../types';
 
 import { useTranslation } from '../../i18n';
+import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { LeagueStandingsTable } from './LeagueStandingsTable';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
@@ -26,6 +27,7 @@ export const LeagueView: React.FC = () => {
   const currentClubId = currentClub?.id?.toString() || '';
   const clubCompId = currentClub?.current_competition_id?.toString();
   const { t } = useTranslation();
+  const { comp, group } = useTournamentLocale();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -58,6 +60,7 @@ export const LeagueView: React.FC = () => {
 
   // Country Modal
   const [showCountryModal, setShowCountryModal] = useState<boolean>(false);
+  const leagueRequestId = useRef(0);
 
   // Load countries list
   useEffect(() => {
@@ -88,7 +91,7 @@ export const LeagueView: React.FC = () => {
         // Mặc định chọn giải đấu:
         // Nếu người dùng đang xem quốc gia của CLB mình và không có queryTier trên URL:
         // Tự động tìm giải League mà CLB của người dùng đang tham gia!
-        let targetTier = currentTier;
+        let targetTier = queryTier ? Number(queryTier) : 1;
         if (!queryTier && viewingCountryId === userClubCountryId && clubCompId) {
           const myComp = domesticList.find((c) => c.id.toString() === clubCompId.toString());
           if (myComp && myComp.tier) {
@@ -108,15 +111,18 @@ export const LeagueView: React.FC = () => {
     };
 
     loadDomesticComps();
-  }, [viewingCountryId, currentTier, clubCompId, queryTier, userClubCountryId]);
+  }, [viewingCountryId, clubCompId, userClubCountryId]);
 
   // Load standings, teams, stats for current competition and selected group
   useEffect(() => {
     if (!currentComp) return;
 
     const loadLeagueData = async () => {
+      const requestId = ++leagueRequestId.current;
       try {
-        setLoading(true);
+        // Keep the current view mounted while the next tier loads to avoid a
+        // full-page loading flash on every tier or group click.
+        if (currentTableRows.length === 0) setLoading(true);
 
         // 1. Standings
         const res = await competitionsApi.getStandings(
@@ -126,6 +132,7 @@ export const LeagueView: React.FC = () => {
           selectedGroupId || undefined
         );
 
+        if (requestId !== leagueRequestId.current) return;
         if (res && 'standings' in res) {
           const fetchedGroups = res.groups || [];
           setGroups(fetchedGroups);
@@ -160,27 +167,24 @@ export const LeagueView: React.FC = () => {
         }
 
         // 2. Teams (Lọc đúng 16 đội của riêng bảng đó nếu có selectedGroupId)
-        const teamsData = await competitionsApi.getTeams(
-          currentComp.id,
-          viewingCountryId,
-          selectedGroupId || undefined
-        );
-        setTeams(Array.isArray(teamsData) ? teamsData : []);
-
-        // 3. Player leaderboards (Lọc riêng của bảng đó)
-        const [scorers, assists, bestPlayers] = await Promise.all([
+        // Teams and leaderboards are independent; fetch them together.
+        const [teamsData, scorers, assists, bestPlayers] = await Promise.all([
+          competitionsApi.getTeams(currentComp.id, viewingCountryId, selectedGroupId || undefined),
           competitionsApi.getTopScorers(currentComp.id, viewingCountryId, 10, selectedGroupId || undefined),
           competitionsApi.getTopAssists(currentComp.id, viewingCountryId, 10, selectedGroupId || undefined),
           competitionsApi.getTopPlayers(currentComp.id, viewingCountryId, 10, selectedGroupId || undefined),
         ]);
+        if (requestId !== leagueRequestId.current) return;
+        setTeams(Array.isArray(teamsData) ? teamsData : []);
         setTopScorers(Array.isArray(scorers) ? scorers : []);
         setTopAssists(Array.isArray(assists) ? assists : []);
         setTopPlayers(Array.isArray(bestPlayers) ? bestPlayers : []);
 
       } catch (err) {
+        if (requestId !== leagueRequestId.current) return;
         console.error('Failed to load league standings/teams/stats:', err);
       } finally {
-        setLoading(false);
+        if (requestId === leagueRequestId.current) setLoading(false);
       }
     };
 
@@ -191,6 +195,8 @@ export const LeagueView: React.FC = () => {
   const handleSwitchTier = (tierNum: number) => {
     setCurrentTier(tierNum);
     setSelectedGroupId(''); // Reset group khi đổi tier
+    const nextCompetition = domesticComps.find((competition) => competition.tier === tierNum);
+    if (nextCompetition) setCurrentComp(nextCompetition);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set('tier', tierNum.toString());
@@ -295,7 +301,9 @@ export const LeagueView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1.35rem', fontWeight: 800, color: 'var(--game-ink)', margin: 0 }}>
               <Trophy size={24} color="var(--game-accent)" />
-              <span>{currentComp?.displayName || currentComp?.name || `${viewingCountryName} League ${currentTier}`}</span>
+              <span>{currentComp?.displayName || currentComp?.name
+                ? comp(currentComp?.displayName || currentComp?.name || '')
+                : t('standings.league_tier_fallback', { country: viewingCountryName, tier: currentTier })}</span>
             </h2>
 
             {/* Badge Thể Thức */}
@@ -413,7 +421,7 @@ export const LeagueView: React.FC = () => {
               }}
             >
               <ChevronUp size={14} />
-              <span>Promote</span>
+              <span>{t('standings.promote')}</span>
             </button>
 
             {/* Nút Xuống Hạng (Relegate) */}
@@ -436,7 +444,7 @@ export const LeagueView: React.FC = () => {
               }}
             >
               <ChevronDown size={14} />
-              <span>Relegate (Tier {currentTier + 1})</span>
+              <span>{t('standings.relegate_tier', { tier: currentTier + 1 })}</span>
             </button>
           </div>
 
@@ -455,7 +463,7 @@ export const LeagueView: React.FC = () => {
           }}
         >
           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)' }}>
-            Group:
+            {t('standings.group')}:
           </span>
 
           {groups.length === 0 ? (
@@ -471,7 +479,7 @@ export const LeagueView: React.FC = () => {
                 color: 'var(--game-on-color)',
               }}
             >
-              Main Table ★
+              {t('standings.main_table')}
             </button>
           ) : (
             groups.map((grp) => {
@@ -513,10 +521,10 @@ export const LeagueView: React.FC = () => {
                     gap: '6px',
                     boxShadow: hasMyClub ? '0 2px 6px rgba(234, 179, 8, 0.2)' : 'none',
                   }}
-                  title={hasMyClub ? 'Bảng đấu có câu lạc bộ của bạn' : undefined}
+                  title={hasMyClub ? t('standings.your_group_title') : undefined}
                 >
                   {hasMyClub && <span>⭐</span>}
-                  <span>{grp.name}</span>
+                  <span>{group(grp.name)}</span>
                   {hasMyClub && (
                     <span
                       style={{
@@ -528,7 +536,7 @@ export const LeagueView: React.FC = () => {
                         color: isSelected ? 'var(--game-on-color)' : 'var(--game-gold)',
                       }}
                     >
-                      Bảng của bạn
+                      {t('standings.your_group')}
                     </span>
                   )}
                 </button>
@@ -558,7 +566,7 @@ export const LeagueView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '1.25rem' }}>⭐</span>
             <span>
-              Câu lạc bộ của bạn (<strong>{currentClub?.name}</strong>) đang tranh tài tại bảng đấu này!
+              {t('standings.your_club_in_group_before')}<strong>{currentClub?.name}</strong>{t('standings.your_club_in_group_after')}
             </span>
           </div>
           <span
@@ -572,13 +580,13 @@ export const LeagueView: React.FC = () => {
               letterSpacing: '0.5px',
             }}
           >
-            CLB CỦA BẠN Ở ĐÂY
+            {t('standings.your_club_here')}
           </span>
         </div>
       )}
 
       {/* NỘI DUNG CHÍNH THEO TỪNG TAB */}
-      {loading ? (
+      {loading && currentTableRows.length === 0 ? (
         <div className="card text-center" style={{ padding: '3rem' }}>
           <p style={{ color: 'var(--game-muted)', fontWeight: 600 }}>{t('standings.loading_comp', 'Đang tải dữ liệu giải đấu...')}</p>
         </div>

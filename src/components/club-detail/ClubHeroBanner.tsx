@@ -157,7 +157,7 @@ export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
                       style={{ width: '16px', height: '12px', objectFit: 'cover', borderRadius: '2px' }}
                     />
                   )}
-                  <span>{subTitle(club.country) || 'Việt Nam'}</span>
+                  <span>{subTitle(club.country) || t('common.vietnam')}</span>
                 </span>
 
                 <span
@@ -446,7 +446,7 @@ export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
                   gap: '4px',
                 }}
               >
-                <Bot size={12} /> AI Quản Lý
+                <Bot size={12} /> {t('club_detail.ai_managed')}
               </span>
             ) : (
               <span
@@ -506,13 +506,13 @@ export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
                 }}
               >
                 {club.manager?.username ||
-                  (club.isAiManaged ? 'CLB do AI / Liên Đoàn' : 'Ban Huấn Luyện')}
+                  (club.isAiManaged ? t('club_detail.ai_managed') : t('club_detail.coaching_staff'))}
               </strong>
               <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)', display: 'block', marginTop: '2px' }}>
                 {club.manager
                   ? t('club_detail.manager_role_user')
                   : club.isAiManaged
-                  ? 'Ban Quản Trị Liên Đoàn'
+                  ? t('club_detail.federation_board')
                   : t('club_detail.manager_role_ai')}
               </span>
             </div>

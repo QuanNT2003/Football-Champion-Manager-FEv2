@@ -425,7 +425,7 @@ export const ClubOnboardingScreen: React.FC<Props> = ({
                   </div>
                   <div className="summary-item-hud">
                     <span>{t('onboarding.tier_field', 'HẠNG ĐẤU:')}</span>
-                    <strong className="text-emerald">Tier {selectedTier} - {getTierMeta(selectedTier || 3).title}</strong>
+                    <strong className="text-emerald">{t('common.tier')} {selectedTier} - {getTierMeta(selectedTier || 3).title}</strong>
                   </div>
                   <div className="summary-item-hud">
                     <span>{t('onboarding.rules_field', 'QUY CHUẨN:')}</span>
@@ -484,7 +484,7 @@ export const ClubOnboardingScreen: React.FC<Props> = ({
                     <div className="club-tags-hud">
                       <span className="tag-item-hud">{t('onboarding.tag_country', 'Quốc gia:')} {claimedClub.country || selectedCountry?.name}</span>
                       {claimedClub.city && <span className="tag-item-hud">{t('onboarding.tag_city', 'Thành phố:')} {claimedClub.city}</span>}
-                      <span className="tag-item-hud">{t('onboarding.tag_tier', 'Hạng đấu:')} Tier {selectedTier}</span>
+                      <span className="tag-item-hud">{t('onboarding.tag_tier', 'Hạng đấu:')} {t('common.tier')} {selectedTier}</span>
                     </div>
                   </div>
                 </div>

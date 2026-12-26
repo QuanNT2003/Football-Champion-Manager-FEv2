@@ -148,7 +148,11 @@ export const GroupKnockoutView: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '1.35rem', fontWeight: 800, color: 'var(--game-ink)', margin: 0 }}>
               <Trophy size={24} color="var(--game-accent)" />
-              <span>{comp(currentComp?.displayName || currentComp?.name || (isYouth ? `${viewingCountryName} U21 Cup` : 'Continental Champions League'))}</span>
+              <span>{currentComp?.displayName || currentComp?.name
+                ? comp(currentComp?.displayName || currentComp?.name || '')
+                : isYouth
+                  ? t('standings.youth_cup_fallback', { country: viewingCountryName })
+                  : t('standings.continental_club_default')}</span>
             </h2>
 
             {/* Badge Format */}
@@ -165,7 +169,7 @@ export const GroupKnockoutView: React.FC = () => {
               }}
             >
               <LayoutGrid size={14} />
-              <span>{isYouth ? t('standings.format_youth_group_ko', 'Cúp Trẻ U21 (Vòng Bảng & Knockout 16 Đội)') : t('standings.format_group_knockout', 'Vòng Bảng & Loại Trực Tiếp (Knockout)')}</span>
+              <span>{isYouth ? t('standings.format_youth_group_ko', 'Cúp Trẻ U21 (Vòng Bảng & Knockout 16 Đội)') : t('standings.format_group_knockout')}</span>
             </span>
 
             {/* Country Selector Button for Youth Cup */}
@@ -190,7 +194,7 @@ export const GroupKnockoutView: React.FC = () => {
                 }}
               >
                 <Flag size={14} />
-                <span>{viewingCountryName} (96 Quốc Gia)</span>
+                <span>{viewingCountryName} ({t('standings.nation_count', { count: countries.length || 96 })})</span>
               </button>
             )}
           </div>
@@ -343,21 +347,21 @@ export const GroupKnockoutView: React.FC = () => {
                             boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
                           }}
                         >
-                          <span>⭐</span> BẢNG CỦA BẠN
+                          <span>⭐</span> {t('standings.your_group')}
                         </span>
                       )}
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--game-muted)', fontWeight: 600 }}>4 Đội</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--game-muted)', fontWeight: 600 }}>{t('standings.group_team_count', { count: grp.standings.length })}</span>
                   </div>
 
                   <table style={{ width: '100%', fontSize: '0.82rem', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ color: 'var(--game-muted)', textAlign: 'left', borderBottom: '1px solid var(--game-line)' }}>
                         <th style={{ padding: '4px' }}>#</th>
-                        <th style={{ padding: '4px' }}>CLB</th>
-                        <th style={{ padding: '4px', textAlign: 'center' }}>Tr</th>
-                        <th style={{ padding: '4px', textAlign: 'center' }}>+/-</th>
-                        <th style={{ padding: '4px', textAlign: 'center', fontWeight: 800 }}>Đ</th>
+                        <th style={{ padding: '4px' }}>{t('standings.col_club')}</th>
+                        <th style={{ padding: '4px', textAlign: 'center' }}>{t('standings.col_played')}</th>
+                        <th style={{ padding: '4px', textAlign: 'center' }}>{t('standings.col_gd')}</th>
+                        <th style={{ padding: '4px', textAlign: 'center', fontWeight: 800 }}>{t('standings.col_points')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -400,7 +404,7 @@ export const GroupKnockoutView: React.FC = () => {
                                     color: 'var(--game-on-color)',
                                   }}
                                 >
-                                  BẠN
+                                  {t('common.you')}
                                 </span>
                               )}
                             </td>
@@ -419,9 +423,9 @@ export const GroupKnockoutView: React.FC = () => {
 
                   {/* Footer Chú thích Bảng */}
                   <div style={{ marginTop: '8px', paddingTop: '6px', borderTop: '1px solid var(--game-line)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--game-accent)', fontWeight: 700 }}>
-                    <span>🟢 Top 1 - 2: Vào Vòng 1/8</span>
+                    <span>🟢 {t('standings.group_qualify_note')}</span>
                     <span style={{ color: hasMyClub ? 'var(--game-accent)' : 'var(--game-dim)', fontWeight: hasMyClub ? 800 : 500 }}>
-                      {hasMyClub ? '⭐ Bảng của bạn' : 'Đá vòng tròn 1 lượt'}
+                      {hasMyClub ? `⭐ ${t('standings.your_group')}` : t('standings.group_round_robin_short')}
                     </span>
                   </div>
                 </div>

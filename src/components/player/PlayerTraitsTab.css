@@ -1,0 +1,17 @@
+.pm-traits-view { display: grid; gap: 14px; min-width: 0; }
+.pm-traits-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--game-line); }
+.pm-traits-heading > div { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.pm-traits-heading > div > svg { flex: 0 0 auto; color: var(--game-accent); }
+.pm-traits-heading h3 { margin: 0; color: var(--game-ink); font-family: var(--font-game); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: 0.025em; text-transform: uppercase; overflow-wrap: anywhere; }
+.pm-traits-heading > span { color: var(--game-muted); font-size: 11px; }
+.pm-traits-groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; margin: 0; align-items: start; min-width: 0; }
+.pm-traits-group { min-width: 0; border-radius: 4px; box-shadow: none; }
+.pm-traits-group .fm-attr-col-header { min-width: 0; color: var(--game-accent); }
+.pm-traits-group h4 { min-width: 0; margin: 0; }
+.pm-traits-styles { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px; }
+.pm-traits-styles > div { display: grid; gap: 4px; min-width: 0; }
+.pm-traits-styles dt { color: var(--game-muted); font-size: 11px; }
+.pm-traits-styles dd { min-width: 0; margin: 0; color: var(--game-ink); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pm-traits-habits { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; margin: 0; padding: 12px; list-style: none; }
+.pm-traits-habits li { max-width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid var(--game-line); border-radius: 4px; background: var(--game-raised); color: var(--game-ink); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.pm-traits-empty { margin: 0; padding: 12px; color: var(--game-muted); font-size: 12px; line-height: 1.6; }

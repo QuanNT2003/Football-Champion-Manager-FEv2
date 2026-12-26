@@ -217,7 +217,7 @@ export const ClubDetailView: React.FC<{ onMatchSimulated?: () => void | Promise<
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--game-muted)' }}>
-          <span>{subTitle(club.country) || 'Việt Nam'}</span>
+          <span>{subTitle(club.country) || t('common.vietnam')}</span>
           <span>•</span>
           <span
             style={{
@@ -393,6 +393,7 @@ export const ClubDetailView: React.FC<{ onMatchSimulated?: () => void | Promise<
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <ClubStaffView
             clubId={String(club.id)}
+            onBudgetChanged={onMatchSimulated}
             userClubId={myClubId}
             cashBalance={myClub?.financial_accounts?.[0]?.cash_balance ?? myClub?.finances?.cash ?? 0}
             onNavigateToMarket={isOwnClub ? () => navigate('/transfers?tab=staff') : undefined}

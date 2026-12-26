@@ -1709,7 +1709,7 @@ body {
 .stepper-line-hud {
   flex: 1;
   max-width: 80px;
-  height: 3px;
+  height: 1px;
   background: var(--game-hover);
   margin: 0 16px;
   border-radius: 2px;
@@ -2552,14 +2552,16 @@ body {
   overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
-  scrollbar-width: none; /* Firefox */
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: auto;
   -ms-overflow-style: none; /* IE and Edge */
 }
 
 .pm-tabs-bar::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Edge */
   width: 0;
-  height: 0;
+  height: 3px;
 }
 
 .pm-tab-btn {

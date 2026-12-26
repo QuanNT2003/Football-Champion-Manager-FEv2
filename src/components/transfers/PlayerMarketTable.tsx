@@ -162,13 +162,13 @@ export const PlayerMarketTable: React.FC<PlayerMarketTableProps> = ({
 
             {statusFilter && statusFilter !== 'ALL' && (
               <span style={{ fontSize: '0.75rem', background: 'var(--game-accent-soft)', color: 'var(--game-accent)', border: '1px solid var(--game-green-line)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
-                {statusFilter === 'FREE' ? '🟢 Tự do' : statusFilter === 'LOAN' ? '🟡 Cho mượn' : '🔵 Rao bán'}
+                {statusFilter === 'FREE' ? `🟢 ${t('transfers.status_free')}` : statusFilter === 'LOAN' ? `🟡 ${t('transfers.status_loan')}` : `🔵 ${t('market.status_transfer')}`}
               </span>
             )}
 
             {positionFilter && (
               <span style={{ fontSize: '0.75rem', background: 'var(--game-info-soft)', color: 'var(--game-info)', border: '1px solid var(--game-info-line)', padding: '2px 8px', borderRadius: '6px', fontWeight: 700 }}>
-                Vị trí: {positionFilter}
+                {t('club_detail.col_pos')}: {positionFilter}
               </span>
             )}
 

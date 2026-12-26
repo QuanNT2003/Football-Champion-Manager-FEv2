@@ -1,4 +1,6 @@
 export const playerStatusVi = {
+  'player_status.traits_tab': 'Phong cách',
+  'player_status.traits_access': 'CLB chủ quản và người có quyền trinh sát',
   'player_status.playing_styles': 'Phong cách thi đấu',
   'player_status.style_primary': 'Phong cách sở trường chính',
   'player_status.style_secondary': 'Phong cách sở trường phụ',
@@ -88,6 +90,8 @@ export const playerStatusVi = {
 };
 
 export const playerStatusEn = {
+  'player_status.traits_tab': 'Playing Style',
+  'player_status.traits_access': 'Visible to the owning club and authorized scouts',
   'player_status.playing_styles': 'Playing styles',
   'player_status.style_primary': 'Primary playing style',
   'player_status.style_secondary': 'Secondary playing style',

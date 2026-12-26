@@ -5,6 +5,16 @@ import {
 import { Club, ClubStadiumResponse } from '../../types';
 import { useTranslation } from '../../i18n';
 import { formatCurrency } from '../../utils/formatters';
+import { normalizeFacilityCode } from '../../utils/facilities';
+
+const facilityTranslationKeys: Record<string, string> = {
+  TRAINING_GROUND: 'training',
+  YOUTH_ACADEMY: 'youth',
+  MEDICAL_CENTRE: 'medical',
+  DATA_ANALYTICS: 'analytics',
+  COMMERCIAL_OFFICE: 'commercial',
+  STADIUM: 'stadium',
+};
 
 interface Props {
   club: Club;
@@ -16,6 +26,22 @@ export const ClubStadiumTab: React.FC<Props> = ({
   stadiumInfo,
 }) => {
   const { t } = useTranslation();
+  const rawStadiumName = stadiumInfo?.name || club.stadium?.name;
+  const stadiumName = rawStadiumName && rawStadiumName !== 'Sân Vận Động Trung Tâm'
+    ? rawStadiumName
+    : t('onboarding.default_stadium');
+  const rawPitchType = stadiumInfo?.pitch_type || '';
+  const pitchType = /hybrid|lai ghép/i.test(rawPitchType)
+    ? t('club_detail.hybrid_pitch')
+    : rawPitchType || t('club_detail.hybrid_pitch');
+  const localizeStandName = (name: string) => {
+    const value = name.toLowerCase();
+    if (value.includes('main stand')) return t('club_detail.stand_main');
+    if (value.includes('opposite stand')) return t('club_detail.stand_opposite');
+    if (value.includes('north goal end')) return t('club_detail.stand_north_goal_end');
+    if (value.includes('south goal end')) return t('club_detail.stand_south_goal_end');
+    return name;
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -46,10 +72,10 @@ export const ClubStadiumTab: React.FC<Props> = ({
             {t('club_detail.stadium_info')}
           </span>
           <h2 style={{ fontSize: '1.6rem', fontWeight: 900, margin: '8px 0 4px', color: 'var(--game-ink)' }}>
-            {stadiumInfo?.name || club.stadium?.name || 'Sân Vận Động Trung Tâm'}
+            {stadiumName}
           </h2>
           <p style={{ fontSize: '0.85rem', color: 'var(--game-muted)', margin: 0 }}>
-            {club.city || 'Việt Nam'} • {stadiumInfo?.pitch_type || 'Mặt cỏ tự nhiên lai ghép (Hybrid)'}
+            {club.city || t('common.vietnam')} • {pitchType}
           </p>
         </div>
 
@@ -81,14 +107,14 @@ export const ClubStadiumTab: React.FC<Props> = ({
         </h4>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
           {(stadiumInfo?.stands || [
-            { name: 'Khán đài A (Main Stand)', capacity: 10000, vipSeats: 1500, covered: true },
-            { name: 'Khán đài B (Opposite Stand)', capacity: 7500, vipSeats: 200, covered: true },
-            { name: 'Khán đài C (North Stand)', capacity: 3750, vipSeats: 0, covered: false },
-            { name: 'Khán đài D (South Stand)', capacity: 3750, vipSeats: 0, covered: false },
+            { name: t('club_detail.stand_main'), capacity: 10000, vipSeats: 1500, covered: true },
+            { name: t('club_detail.stand_opposite'), capacity: 7500, vipSeats: 200, covered: true },
+            { name: t('club_detail.stand_north'), capacity: 3750, vipSeats: 0, covered: false },
+            { name: t('club_detail.stand_south'), capacity: 3750, vipSeats: 0, covered: false },
           ]).map((st, i) => (
             <div key={i} style={{ background: 'var(--game-input)', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--game-line)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '0.85rem', color: 'var(--game-ink)' }}>{st.name}</strong>
+                <strong style={{ fontSize: '0.85rem', color: 'var(--game-ink)' }}>{localizeStandName(st.name)}</strong>
                 {st.covered && (
                   <span style={{ fontSize: '0.65rem', background: 'var(--game-accent-soft)', color: 'var(--game-accent)', padding: '1px 5px', borderRadius: '3px', fontWeight: 800 }}>
                     {t('club_detail.roof_cover')}
@@ -154,8 +180,12 @@ export const ClubStadiumTab: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <strong style={{ fontSize: '0.95rem', color: 'var(--game-ink)' }}>{fac.name}</strong>
-                <p style={{ fontSize: '0.8rem', color: 'var(--game-muted)', margin: 0, lineHeight: 1.4 }}>{fac.description}</p>
+                <strong style={{ fontSize: '0.95rem', color: 'var(--game-ink)' }}>{facilityTranslationKeys[normalizeFacilityCode(fac.code)]
+                  ? t(`facilities.type_${facilityTranslationKeys[normalizeFacilityCode(fac.code)]}`)
+                  : fac.name}</strong>
+                <p style={{ fontSize: '0.8rem', color: 'var(--game-muted)', margin: 0, lineHeight: 1.4 }}>{facilityTranslationKeys[normalizeFacilityCode(fac.code)]
+                  ? t(`facilities.card_desc_${facilityTranslationKeys[normalizeFacilityCode(fac.code)]}`)
+                  : fac.description}</p>
 
                 {/* Progress bar 10 nấc */}
                 <div style={{ display: 'flex', gap: '3px', marginTop: '4px' }}>
@@ -185,7 +215,9 @@ export const ClubStadiumTab: React.FC<Props> = ({
                 )}
 
                 <span style={{ background: 'var(--game-accent-soft)', color: 'var(--game-accent)', padding: '2px 8px', borderRadius: '4px', fontWeight: 800, fontSize: '0.72rem' }}>
-                  {fac.status || 'OPERATIONAL'}
+                  {!fac.status || ['OPERATIONAL', 'ACTIVE'].includes(fac.status.toUpperCase())
+                    ? t('facilities.status_operating')
+                    : t(`facilities.status_${fac.status.toLowerCase()}`, fac.status)}
                 </span>
               </div>
             </div>

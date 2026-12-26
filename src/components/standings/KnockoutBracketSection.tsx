@@ -213,7 +213,7 @@ export const KnockoutBracketSection: React.FC<KnockoutProps> = ({
 
                   {match.homePenaltyScore !== null && match.awayPenaltyScore !== null && (
                     <div style={{ textAlign: 'center', fontSize: '0.72rem', color: 'var(--game-muted)', background: 'var(--game-input)', padding: '2px 6px', borderRadius: '4px', marginTop: '4px' }}>
-                      Penalty: <strong>{match.homePenaltyScore}</strong> - <strong>{match.awayPenaltyScore}</strong>
+                      {t('match_report.penalties')}: <strong>{match.homePenaltyScore}</strong> - <strong>{match.awayPenaltyScore}</strong>
                     </div>
                   )}
                 </div>

@@ -234,8 +234,8 @@ export const ClubPlayersTab: React.FC<Props> = ({
                           </div>
                           <span style={{ fontSize: '0.75rem', color: 'var(--game-muted)' }}>
                             {typeof player.nationality === 'object'
-                              ? (player.nationality as any)?.name || 'Việt Nam'
-                              : player.nationality || 'Việt Nam'}
+                              ? (player.nationality as any)?.name || t('common.vietnam')
+                              : player.nationality || t('common.vietnam')}
                           </span>
                         </div>
                       </div>

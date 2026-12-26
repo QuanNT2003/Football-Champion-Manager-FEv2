@@ -308,7 +308,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
                                 <span>
                                   {t('player_offer.valuation_label', 'Định giá:')} <strong>{formatCompactCurrency(marketVal)}</strong>
                                   <span style={{ color: 'var(--game-success)', marginLeft: '6px' }}>
-                                    (Min 50%: {formatCompactCurrency(minAllowedOffer)})
+                                    ({t('common.min')} 50%: {formatCompactCurrency(minAllowedOffer)})
                                   </span>
                                 </span>
                               )}

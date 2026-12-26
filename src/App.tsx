@@ -308,6 +308,7 @@ export function App() {
             <ClubStaffView
               clubId={club?.id || '1'}
               cashBalance={cashBalance}
+              onBudgetChanged={refreshClubData}
               onNavigateToMarket={() => navigate('/transfers?tab=staff')}
             />
           }

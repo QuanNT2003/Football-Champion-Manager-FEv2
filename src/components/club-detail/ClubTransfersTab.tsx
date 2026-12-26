@@ -107,7 +107,7 @@ export const ClubTransfersTab: React.FC<Props> = ({
                     <td><strong>{tItem.player?.name}</strong></td>
                     <td><span className="position-tag pos-mid">{tItem.player?.position}</span></td>
                     <td>{tItem.player?.age}</td>
-                    <td><strong>{tItem.other_club?.name || 'Tự do'}</strong></td>
+                    <td><strong>{tItem.other_club?.name || t('player_modal.free_agent')}</strong></td>
                     <td>
                       <span
                         style={{

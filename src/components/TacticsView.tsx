@@ -181,9 +181,9 @@ export const TacticsView: React.FC<Props> = ({
             transfersApi.getClubStaff(club.id).then((staffList) => {
               if (Array.isArray(staffList) && staffList.length > 0) {
                 const coach = activeSquadTab === 'YOUTH_U21'
-                  ? (staffList.find((s) => s.staffType === 'HEAD_COACH_YOUTH') || staffList.find((s) => s.staffType === 'HEAD_COACH'))
-                  : (staffList.find((s) => s.staffType === 'HEAD_COACH') || staffList[0]);
-                if (coach) setHeadCoach(coach);
+                  ? (staffList.find((s) => s.role === 'HEAD_COACH_YOUTH') || staffList.find((s) => s.role === 'ASSISTANT_COACH_YOUTH'))
+                  : (staffList.find((s) => s.role === 'HEAD_COACH') || staffList.find((s) => s.role === 'ASSISTANT_COACH'));
+                setHeadCoach(coach || null);
               }
             }).catch(() => {});
           }
@@ -580,9 +580,9 @@ export const TacticsView: React.FC<Props> = ({
           transfersApi.getClubStaff(club.id).then((staffList) => {
             if (Array.isArray(staffList) && staffList.length > 0) {
               const coach = targetSquad === 'YOUTH_U21'
-                ? (staffList.find((s) => s.staffType === 'HEAD_COACH_YOUTH') || staffList.find((s) => s.staffType === 'HEAD_COACH'))
-                : (staffList.find((s) => s.staffType === 'HEAD_COACH') || staffList[0]);
-              if (coach) setHeadCoach(coach);
+                ? (staffList.find((s) => s.role === 'HEAD_COACH_YOUTH') || staffList.find((s) => s.role === 'ASSISTANT_COACH_YOUTH'))
+                : (staffList.find((s) => s.role === 'HEAD_COACH') || staffList.find((s) => s.role === 'ASSISTANT_COACH'));
+              setHeadCoach(coach || null);
             }
           }).catch(() => {});
         }
@@ -840,7 +840,7 @@ export const TacticsView: React.FC<Props> = ({
           <div className="coach-panel-avatar-wrap">
             <StaffAvatar
               name={headCoach?.name || t('tactics.head_coach_default', 'Huấn luyện viên trưởng')}
-              role={activeSquadTab === 'YOUTH_U21' ? 'HEAD_COACH_YOUTH' : 'HEAD_COACH'}
+              role={headCoach?.role || (activeSquadTab === 'YOUTH_U21' ? 'HEAD_COACH_YOUTH' : 'HEAD_COACH')}
               photoUrl={headCoach?.photoUrl || headCoach?.photo_url}
               size={58}
             />
@@ -854,7 +854,13 @@ export const TacticsView: React.FC<Props> = ({
 
           <div className="coach-panel-info">
             <div className="coach-title-row">
-              <span className="badge-coach-role">{t('tactics.coach_card')}</span>
+              <span className="badge-coach-role">{headCoach?.role === 'ASSISTANT_COACH'
+                ? t('staff.assistant_coach', 'Trợ lý HLV')
+                : headCoach?.role === 'ASSISTANT_COACH_YOUTH'
+                  ? t('staff.assistant_coach_youth', 'Trợ lý HLV đội trẻ U21')
+                  : headCoach?.role === 'HEAD_COACH_YOUTH'
+                    ? t('staff.head_coach_youth', 'HLV trưởng đội trẻ U21')
+                    : t('staff.head_coach', 'HLV trưởng')}</span>
               <span className="badge-coach-license">
                 <Award size={13} /> {t('tactics.license')} {headCoach?.coachingLicense || 'PRO'}
               </span>
@@ -862,7 +868,9 @@ export const TacticsView: React.FC<Props> = ({
             <h3 className="coach-name">{headCoach?.name || t('tactics.head_coach_default', 'Huấn luyện viên trưởng')}</h3>
             <div className="coach-meta-row">
               <span className="coach-style">
-                <Flame size={13} /> {t('tactics.philosophy')}: <strong>{headCoach?.tacticalStyle || 'CÂN BẰNG'}</strong>
+                <Flame size={13} /> {t('tactics.philosophy')}: <strong>{headCoach?.tacticalStyle
+                  ? t(`staff.style_${headCoach.tacticalStyle.toLowerCase()}`, headCoach.tacticalStyle)
+                  : t('staff.style_balanced')}</strong>
               </span>
               <span className="coach-rep">
                 ⭐ {t('tactics.reputation')}: <strong>{(headCoach?.reputation || 6000).toLocaleString()}</strong>
@@ -873,7 +881,7 @@ export const TacticsView: React.FC<Props> = ({
           <div className="coach-panel-action">
             <div className="coach-pref-box">
               <small>{t('tactics.favorite_formation')}</small>
-              <strong>{headCoach?.preferredFormation?.name || '4-4-2 Classic'}</strong>
+              <strong>{headCoach?.preferredFormation?.name || t('tactics.default_formation_name')}</strong>
             </div>
             <button
               type="button"
@@ -995,7 +1003,7 @@ export const TacticsView: React.FC<Props> = ({
                       )}
 
                       {assignedPlayer && (
-                        <span className="token-ovr-badge" title="Chỉ số OVR">
+                  <span className="token-ovr-badge" title={t('skill_modal.ovr_range_label')}>
                           {getPlayerOvr(assignedPlayer)}
                         </span>
                       )}

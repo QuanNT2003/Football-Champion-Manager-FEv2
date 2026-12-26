@@ -5,6 +5,7 @@ import { PlayerSkillsTab } from './PlayerSkillsTab';
 import { PlayerMatchesTab } from './PlayerMatchesTab';
 import { PlayerStatsTab } from './PlayerStatsTab';
 import { PlayerStatusTab } from './PlayerStatusTab';
+import { PlayerTraitsTab } from './PlayerTraitsTab';
 import { PlayerTransfersTab } from './PlayerTransfersTab';
 import { PlayerInjuriesTab } from './PlayerInjuriesTab';
 import { PlayerOfferTab } from './PlayerOfferTab';
@@ -45,7 +46,7 @@ export interface Props {
   playersList?: Player[];
   currentClubId?: string;
   cashBalance?: number;
-  initialTab?: 'skills' | 'status' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract' | 'edit';
+  initialTab?: 'skills' | 'status' | 'traits' | 'matches' | 'statistics' | 'transfers' | 'injuries' | 'offer' | 'contract' | 'edit';
   onClose: () => void;
   onSelectPlayer?: (player: Player) => void;
   onPlayerUpdated?: () => void;
@@ -163,6 +164,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
         setActiveTab('skills');
       } else if (initialTab === 'status' && !canViewConfidential) {
         setActiveTab('skills');
+      } else if (initialTab === 'traits' && !canViewConfidential) {
+        setActiveTab('skills');
       } else if (initialTab === 'contract' && !canViewConfidential) {
         setActiveTab('skills');
       } else if (initialTab === 'injuries' && !canViewConfidential) {
@@ -176,6 +179,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
   useEffect(() => {
     if (activeTab === 'edit' && !isOwnClub) setActiveTab('skills');
     if (activeTab === 'status' && !canViewConfidential) {
+      setActiveTab('skills');
+    }
+    if (activeTab === 'traits' && !canViewConfidential) {
       setActiveTab('skills');
     }
     if (activeTab === 'offer' && !isEligibleForOffer) {
@@ -860,6 +866,15 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   <span>{t('player.tab_status')}</span>
                 </button>
               )}
+              {canViewConfidential && (
+                <button
+                  className={`pm-tab-btn ${activeTab === 'traits' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('traits')}
+                >
+                  <Sparkles size={15} />
+                  <span>{t('player_status.traits_tab')}</span>
+                </button>
+              )}
               <button
                 className={`pm-tab-btn ${activeTab === 'matches' ? 'active' : ''}`}
                 onClick={() => setActiveTab('matches')}
@@ -935,6 +950,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
 
                   {canViewConfidential && activeTab === 'status' && (
                     <PlayerStatusTab detail={detail} />
+                  )}
+                  {canViewConfidential && activeTab === 'traits' && (
+                    <PlayerTraitsTab detail={detail} />
                   )}
 
                   {/* TAB 2: MATCHES THIS SEASON */}
@@ -1035,9 +1053,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   gap: '0.4rem',
                 }}
               >
-                <div>{t('player_modal.player_label', 'Cầu thủ:')} <strong style={{ color: 'var(--game-ink)' }}>{player.name || player.common_name || (player.first_name ? player.first_name + ' ' + (player.last_name || '') : 'Cầu thủ')}</strong></div>
+                <div>{t('player_modal.player_label', 'Cầu thủ:')} <strong style={{ color: 'var(--game-ink)' }}>{player.name || player.common_name || (player.first_name ? player.first_name + ' ' + (player.last_name || '') : t('common.player'))}</strong></div>
                 <div>{t('player_modal.type_label', 'Hình thức:')} <strong>{existingOffer && existingOffer.is_loan ? t('player_modal.type_loan', 'Cho Mượn') : t('player_modal.type_buy', 'Mua Đứt')}</strong></div>
-                <div>{t('player_modal.refund_fee_label', 'Mức phí hoàn trả:')} <strong style={{ color: 'var(--game-danger)' }}>{existingOffer && existingOffer.is_loan ? '€0 (Mượn)' : '€' + Number(existingOffer ? existingOffer.offer_amount : 0).toLocaleString()}</strong></div>
+                <div>{t('player_modal.refund_fee_label', 'Mức phí hoàn trả:')} <strong style={{ color: 'var(--game-danger)' }}>{existingOffer && existingOffer.is_loan ? t('player_offer.loan_zero') : '€' + Number(existingOffer ? existingOffer.offer_amount : 0).toLocaleString()}</strong></div>
               </div>
             </div>
           }
@@ -1092,7 +1110,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   gap: '0.4rem',
                 }}
               >
-                <div>{t('player_modal.player_label', 'Cầu thủ:')} <strong style={{ color: 'var(--game-ink)' }}>{player.name || player.common_name || (player.first_name ? player.first_name + ' ' + (player.last_name || '') : 'Cầu thủ')}</strong></div>
+                <div>{t('player_modal.player_label', 'Cầu thủ:')} <strong style={{ color: 'var(--game-ink)' }}>{player.name || player.common_name || (player.first_name ? player.first_name + ' ' + (player.last_name || '') : t('common.player'))}</strong></div>
                 {(detail?.contract?.is_loan_contract || detail?.is_on_loan || player.is_on_loan) && (
                   <div>{t('contract.parent_club_label', 'CLB Chủ Quản (Gốc):')} <strong style={{ color: 'var(--game-info)' }}>{detail?.contract?.parent_club_name || detail?.on_loan?.parent_club_name || player.parent_club?.name || t('player_modal.owning_club', 'CLB Chủ Quản')}</strong></div>
                 )}

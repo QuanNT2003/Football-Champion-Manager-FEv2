@@ -102,7 +102,7 @@ export const ClubHistoryTab: React.FC<Props> = ({
                   {comp(tr.competition_name)}
                 </strong>
                 <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)' }}>
-                  Mùa {tr.season_number}
+                  {t('common.season')} {tr.season_number}
                 </span>
               </div>
             ))}
@@ -145,7 +145,7 @@ export const ClubHistoryTab: React.FC<Props> = ({
             <tbody>
               {seasonHistory.seasons.map((rec) => (
                 <tr key={rec.id}>
-                  <td><strong>Mùa {rec.season_number}</strong></td>
+                  <td><strong>{t('common.season')} {rec.season_number}</strong></td>
                   <td><strong>{comp(rec.competition_name)}</strong></td>
                   <td>
                     <span style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--game-ink)' }}>

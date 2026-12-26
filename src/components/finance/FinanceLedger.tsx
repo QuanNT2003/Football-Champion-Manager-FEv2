@@ -10,6 +10,7 @@ const categoryKeys: Record<string, string> = {
   SEASON_REWARDS: 'finance.category_prize', CONTINENTAL_CUP_PRIZE: 'finance.category_prize', DAILY_GRANT: 'finance.category_grant',
   PLAYER_WAGES: 'finance.category_players', STAFF_WAGES: 'finance.category_staff', FACILITY_MAINTENANCE: 'finance.category_maintenance',
   STADIUM_MAINTENANCE: 'finance.category_stadium',
+  STAFF_TRAINING: 'finance.category_staff_training',
 };
 
 export function FinanceLedger({ report }: { report: FinanceSeasonReport }) {

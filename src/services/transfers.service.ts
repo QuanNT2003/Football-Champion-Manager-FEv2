@@ -393,6 +393,12 @@ export const transfersApi = {
       body: JSON.stringify(data),
     }),
 
+  changeStaffRole: (staffId: string, data: { role: string; proposed_wage?: number; contract_years?: number; club_id?: string }) =>
+    request<{ success: boolean; message: string; contract: any }>(`/transfers/staff/${staffId}/change-role`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   terminateStaffContract: (staffId: string, data?: { club_id?: string }) =>
     request<{ success: boolean; message: string }>(`/transfers/staff/${staffId}/terminate-contract`, {
       method: 'POST',

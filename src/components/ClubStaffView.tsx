@@ -1,5 +1,5 @@
 import { useTranslation } from '../i18n';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users,
   Search,
@@ -16,12 +16,15 @@ import { StaffDetailModal } from './staff';
 import { StaffAvatar } from './common/StaffAvatar';
 import { RoleBadge } from './common/RoleBadge';
 import { authApi } from '../services/auth.service';
+import { staffLicenseApi, StaffLicenseOverview } from '../services/staff-license.service';
+import { StaffLicenseTraining } from './staff/StaffLicenseTraining';
 
 interface Props {
   clubId: string;
   userClubId?: string;
   cashBalance?: number;
   onNavigateToMarket?: () => void;
+  onBudgetChanged?: () => void | Promise<void>;
 }
 
 export const ClubStaffView: React.FC<Props> = ({
@@ -29,6 +32,7 @@ export const ClubStaffView: React.FC<Props> = ({
   userClubId,
   cashBalance,
   onNavigateToMarket,
+  onBudgetChanged,
 }) => {
   const { t } = useTranslation();
   const myUserClubId = userClubId || (authApi.getCurrentClub()?.id ? String(authApi.getCurrentClub()?.id) : undefined);
@@ -39,23 +43,89 @@ export const ClubStaffView: React.FC<Props> = ({
   const [search, setSearch] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [selectedStaff, setSelectedStaff] = useState<StaffMarketItem | null>(null);
+  const [licenseData, setLicenseData] = useState<{ clubId: string; data: StaffLicenseOverview } | null>(null);
+  const [licenseError, setLicenseError] = useState('');
+  const [submittingStaff, setSubmittingStaff] = useState<string | null>(null);
+  const currentClub = useRef(clubId);
+  currentClub.current = clubId;
 
-  const loadClubStaff = async () => {
+  const loadClubStaff = useCallback(async (showLoading = true) => {
     if (!clubId) return;
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
       const data = await transfersApi.getClubStaff(clubId);
-      setStaffList(data || []);
+      if (currentClub.current === clubId) setStaffList(data || []);
     } catch (err) {
       console.error('Failed to load club staff:', err);
     } finally {
-      setLoading(false);
+      if (currentClub.current === clubId && showLoading) setLoading(false);
     }
-  };
+  }, [clubId]);
+
+  const loadLicenses = useCallback(async () => {
+    if (!clubId || !isViewingOwnClub) return;
+    try {
+      const data = await staffLicenseApi.getCourses(clubId);
+      if (currentClub.current === clubId) {
+        setLicenseData({ clubId, data });
+        setLicenseError('');
+      }
+    } catch {
+      if (currentClub.current === clubId) setLicenseError(t('staff_course.load_error', 'Không tải được khóa tập huấn.'));
+    }
+  }, [clubId, isViewingOwnClub, t]);
 
   useEffect(() => {
-    loadClubStaff();
-  }, [clubId]);
+    let cancelled = false;
+    setLoading(true);
+    setStaffList([]);
+    setLicenseData(null);
+    setLicenseError('');
+    setSelectedStaff(null);
+    (async () => {
+      await loadLicenses();
+      if (!cancelled) await loadClubStaff();
+    })();
+    return () => { cancelled = true; };
+  }, [loadLicenses, loadClubStaff]);
+
+  const licenses = licenseData?.clubId === clubId ? licenseData.data : null;
+  const hasActiveCourse = Boolean(licenses?.courses.some(course => course.status === 'IN_PROGRESS'));
+
+  useEffect(() => {
+    if (!isViewingOwnClub) return;
+    const refresh = async () => {
+      await loadLicenses();
+      await loadClubStaff(false);
+    };
+    window.addEventListener('focus', refresh);
+    const timer = hasActiveCourse ? window.setInterval(refresh, 60000) : undefined;
+    return () => {
+      window.removeEventListener('focus', refresh);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [hasActiveCourse, isViewingOwnClub, loadLicenses, loadClubStaff]);
+
+  const startLicenseCourse = async (staffId: string) => {
+    if (submittingStaff) return;
+    setSubmittingStaff(staffId);
+    setLicenseError('');
+    try {
+      await staffLicenseApi.start(clubId, staffId);
+      await loadLicenses();
+      try { await onBudgetChanged?.(); } catch (error) { console.error('Failed to refresh club balance:', error); }
+    } catch (error: any) {
+      await loadLicenses();
+      if (currentClub.current === clubId) {
+        setLicenseError(error?.response?.data?.code === 'INSUFFICIENT_CASH'
+          ? t('staff_course.insufficient_cash')
+          : typeof error?.response?.data?.message === 'string'
+            ? error.response.data.message : t('staff_course.start_error', 'Không thể gửi nhân sự đi tập huấn.'));
+      }
+    } finally {
+      setSubmittingStaff(null);
+    }
+  };
 
   const formatMoney = (val: number) => {
     if (val >= 1000000) return `€${(val / 1000000).toFixed(1)}M`;
@@ -115,7 +185,8 @@ export const ClubStaffView: React.FC<Props> = ({
 
   // Calculate telemetry
   const totalWage = staffList.reduce((acc, cur) => acc + (cur.wage || 0), 0);
-  const headCoach = staffList.find((s) => s.role === 'HEAD_COACH' || s.staffType === 'HEAD_COACH' || s.staffType === 'COACH') || staffList[0];
+  const headCoach = staffList.find((s) => s.role === 'HEAD_COACH')
+    || staffList.find((s) => s.role === 'ASSISTANT_COACH');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -211,7 +282,7 @@ export const ClubStaffView: React.FC<Props> = ({
           {headCoach ? (
             <StaffAvatar
               name={headCoach.name}
-              role={headCoach.staffType}
+              role={headCoach.role || headCoach.staffType}
               photoUrl={headCoach.photoUrl || (headCoach as any).photo_url}
               size={48}
             />
@@ -348,6 +419,13 @@ export const ClubStaffView: React.FC<Props> = ({
         )}
       </div>
 
+      {isViewingOwnClub && licenseError && (
+        <div role="alert" style={{ color: 'var(--game-danger)', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <span>{licenseError}</span>
+          <button type="button" className="btn btn-sm" onClick={loadLicenses}>{t('staff_course.retry', 'Tải lại')}</button>
+        </div>
+      )}
+
       {/* 3. Danh sách thẻ nhân sự trong CLB */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '4rem 1rem', background: 'var(--game-surface)', borderRadius: '14px', border: '1px solid var(--game-line)' }}>
@@ -379,10 +457,12 @@ export const ClubStaffView: React.FC<Props> = ({
           {filteredStaff.map((st) => {
             const licenseBadge = getLicenseBadge(st.coachingLicense);
             const styleKey = st.tacticalStyle ? st.tacticalStyle.toLowerCase() : '';
-            const styleLabel = styleKey ? t(`staff.style_${styleKey}`, st.tacticalStyle) : (st.tacticalStyle || 'BALANCED');
+            const styleLabel = styleKey ? t(`staff.style_${styleKey}`, st.tacticalStyle) : t('staff.style_balanced');
             const staffOvr = st.ovr || st.overall_rating || 60;
             const ovrColor = staffOvr >= 65 ? 'var(--game-success)' : staffOvr >= 55 ? 'var(--game-info)' : 'var(--game-muted)';
             const ovrBg = staffOvr >= 65 ? 'rgba(16, 185, 129, 0.12)' : staffOvr >= 55 ? 'rgba(2, 132, 199, 0.12)' : 'rgba(100, 116, 139, 0.12)';
+            const licenseOption = licenses?.staff.find(person => person.staffId === st.id);
+            const licenseCourse = licenses?.courses.find(course => course.staffId === st.id);
 
             return (
               <div
@@ -520,6 +600,16 @@ export const ClubStaffView: React.FC<Props> = ({
                     {t('staff.view_profile', 'Xem hồ sơ')} <ChevronRight size={14} />
                   </span>
                 </div>
+                {isViewingOwnClub && licenses && (
+                  <StaffLicenseTraining
+                    option={licenseOption}
+                    course={licenseCourse}
+                    worldDay={licenses.worldDay}
+                    submitting={submittingStaff === st.id}
+                    disabled={Boolean(submittingStaff)}
+                    onStart={() => startLicenseCourse(st.id)}
+                  />
+                )}
               </div>
             );
           })}

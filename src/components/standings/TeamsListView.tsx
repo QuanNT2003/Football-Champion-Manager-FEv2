@@ -21,7 +21,7 @@ export const TeamsListView: React.FC<TeamsListViewProps> = ({ teams, currentClub
   return (
     <div className="card" style={{ padding: '1.5rem' }}>
       <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--game-ink)' }}>
-        {t('standings.teams_participating')} ({teams.length} Đội)
+        {t('standings.teams_participating')} ({t('standings.team_count_short', { count: teams.length })})
       </h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
         {teams.map((team) => {
