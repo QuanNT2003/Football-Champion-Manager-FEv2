@@ -12,6 +12,7 @@ import { PlayStyleIcon } from './tactics/PlayStyleIcon';
 import { useLineupDrag } from './tactics/useLineupDrag';
 import { locationKey, moveLineupPlayer, type LineupLocation } from '../utils/lineupMove';
 import { DEFAULT_POSITION_ROLE, landscapeCoordinates, nextPlayerDuty, nextPlayerRole, readPositionRoles, remapPositionRoles, tacticalPlayerName, type PositionRoles } from '../utils/tacticalRoles';
+import { evaluateSquadLimits } from '../utils/squadLimits';
 import './TacticsView.css';
 import {
   Sliders,
@@ -128,13 +129,25 @@ export const TacticsView: React.FC<Props> = ({
     });
   }, [players, activeSquadTab]);
 
-  const firstTeamCount = useMemo(() => {
-    return players.filter((p) => !p.squad_type || p.squad_type === 'FIRST_TEAM').length;
-  }, [players]);
-
-  const youthTeamCount = useMemo(() => {
-    return players.filter((p) => p.squad_type === 'YOUTH_U21').length;
-  }, [players]);
+  const squadLimits = useMemo(() => evaluateSquadLimits(players, club), [players, club]);
+  const firstTeamCount = squadLimits.firstTeamCount;
+  const youthTeamCount = squadLimits.youthCount;
+  const activeTabOverLimitMessage = activeSquadTab === 'FIRST_TEAM'
+    ? (squadLimits.isFirstTeamOverLimit
+        ? t('squad.tactics_over_limit_first', {
+            count: squadLimits.firstTeamCount,
+            limit: squadLimits.firstTeamLimit,
+            over: squadLimits.firstTeamOverBy,
+          })
+        : null)
+    : (squadLimits.isYouthOverLimit
+        ? t('squad.tactics_over_limit_youth', {
+            count: squadLimits.youthCount,
+            limit: squadLimits.youthLimit,
+            over: squadLimits.youthOverBy,
+            level: squadLimits.academyLevel,
+          })
+        : null);
 
   // Mục đang được chọn để hoán đổi
   const [swapTarget, setSwapTarget] = useState<SwapTarget | null>(null);
@@ -795,7 +808,7 @@ export const TacticsView: React.FC<Props> = ({
                   } : { background: 'rgba(255, 255, 255, 0.06)', color: 'var(--game-dim)' })
                 }}
               >
-                <Shield size={15} /> {t('tactics.first_team', 'Đội Một')} ({firstTeamCount})
+                <Shield size={15} /> {t('tactics.first_team', 'Đội Một')} ({firstTeamCount}/{squadLimits.firstTeamLimit})
               </button>
 
               <button
@@ -814,7 +827,7 @@ export const TacticsView: React.FC<Props> = ({
                   } : { background: 'rgba(255, 255, 255, 0.06)', color: 'var(--game-dim)' })
                 }}
               >
-                <Sparkles size={15} /> {t('tactics.youth_u21', 'Đội Trẻ U21')} ({youthTeamCount})
+                <Sparkles size={15} /> {t('tactics.youth_u21', 'Đội Trẻ U21')} ({youthTeamCount}/{squadLimits.youthLimit})
               </button>
             </div>
           </div>
@@ -834,6 +847,27 @@ export const TacticsView: React.FC<Props> = ({
             </span>
           </div>
         </div>
+
+        {activeTabOverLimitMessage && (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              background: 'var(--game-gold-soft)',
+              border: '1px solid var(--game-gold-line)',
+              color: 'var(--game-gold)',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+            }}
+          >
+            <AlertCircle size={17} style={{ flexShrink: 0 }} />
+            <span>{activeTabOverLimitMessage}</span>
+          </div>
+        )}
 
         {/* PANEL HUẤN LUYỆN VIÊN TRƯỞNG */}
         <div className="tactics-coach-panel glass-panel">

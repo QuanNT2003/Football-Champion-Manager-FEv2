@@ -5,6 +5,7 @@ import { academyApi, AcademyCandidate, AcademyOverview } from '../services/acade
 import { Player } from '../types';
 import { getFacepackUrl } from '../utils/image';
 import { formatCurrency } from '../utils/formatters';
+import { formatSquadLimitError, getYouthSquadLimit } from '../utils/squadLimits';
 import './AcademyView.css';
 
 interface Props {
@@ -40,6 +41,8 @@ export function AcademyView({ clubId, seasonId, onSelectPlayer, onSquadChanged }
   const panelHeading = useRef<HTMLHeadingElement>(null);
 
   const errorMessage = (err: unknown) => {
+    const translated = formatSquadLimitError(err, t);
+    if (translated) return translated;
     const message = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
     return Array.isArray(message) ? message.join(', ') : message || t('academy.loadError');
   };
@@ -152,6 +155,11 @@ export function AcademyView({ clubId, seasonId, onSelectPlayer, onSquadChanged }
     }
   };
 
+  const youthLimit = data ? (data.youthLimit ?? getYouthSquadLimit(data.academyLevel)) : 21;
+  const youthCount = data?.roster.length ?? 0;
+  const isYouthFull = data ? (data.isYouthFull ?? youthCount >= youthLimit) : false;
+  const youthOverBy = Math.max(0, youthCount - youthLimit);
+
   return <div className="academy-page">
     <header className="academy-header">
       <div><span className="academy-eyebrow"><Sprout size={16} /> {t('academy.eyebrow')}</span>
@@ -171,9 +179,17 @@ export function AcademyView({ clubId, seasonId, onSelectPlayer, onSquadChanged }
     {data && <>
       <div className="academy-stats">
         <div><span>{t('academy.facilityLevel')}</span><strong>{data.academyLevel}<small> / 10</small></strong></div>
-        <div><span>{t('academy.currentYouth')}</span><strong>{data.roster.length}<small> {t('academy.players')}</small></strong></div>
+        <div><span>{t('academy.currentYouth')}</span><strong>{youthCount}<small> / {youthLimit} {t('academy.players')}</small></strong></div>
         <div><span>{t('academy.intakeRemaining')}</span><strong>{data.remainingCandidates}<small> / {data.totalCandidates}</small></strong></div>
       </div>
+      {isYouthFull && <div className={`academy-message ${youthOverBy > 0 ? 'academy-error' : 'academy-warning'}`} role="alert">
+        <AlertCircle size={18} />
+        <span>
+          {youthOverBy > 0
+            ? t('academy.youthOverLimit', { count: youthCount, limit: youthLimit, over: youthOverBy, level: data.academyLevel })
+            : t('academy.youthFull', { count: youthCount, limit: youthLimit, level: data.academyLevel })}
+        </span>
+      </div>}
       <div className={`academy-window ${data.transferOpen ? 'is-open' : ''}`}>
         {data.transferOpen ? <CheckCircle2 size={17} /> : <LockKeyhole size={17} />}
         <span>{t(data.transferOpen ? 'academy.windowOpen' : 'academy.windowClosed')}</span>
@@ -195,8 +211,8 @@ export function AcademyView({ clubId, seasonId, onSelectPlayer, onSquadChanged }
               <div className="academy-ratings"><div><span>{t('academy.ovr')}</span><strong>{candidate.ovr}</strong></div><div><span>{t('academy.potential')}</span><strong>{candidate.potential}</strong></div>
                 {candidate.potential >= 80 && <span className="academy-talent">{t('academy.elite')}</span>}</div>
               <p className="academy-terms">{t('academy.terms', { seasons: candidate.contractSeasons, wage: formatCurrency(candidate.weeklyWage) })}</p>
-              <button className="academy-button academy-primary" disabled={!!signing || !data.transferOpen} onClick={() => sign(candidate)} aria-label={t('academy.signName', { name })}>
-                {signing === candidate.id ? <Loader2 size={16} className="academy-spin" /> : <ArrowUpRight size={16} />}{t('academy.sign')}
+              <button className="academy-button academy-primary" disabled={!!signing || !data.transferOpen || isYouthFull} onClick={() => sign(candidate)} aria-label={t('academy.signName', { name })}>
+                {signing === candidate.id ? <Loader2 size={16} className="academy-spin" /> : <ArrowUpRight size={16} />}{isYouthFull ? t('academy.signDisabledFull') : t('academy.sign')}
               </button>
             </article>;
           })}
@@ -204,7 +220,7 @@ export function AcademyView({ clubId, seasonId, onSelectPlayer, onSquadChanged }
       </section>}
 
       <section className="academy-roster" aria-labelledby="academy-roster-title">
-        <div className="academy-section-heading"><h3 id="academy-roster-title"><Users size={19} />{t('academy.currentYouth')}</h3><span>{data.roster.length} {t('academy.players')}</span></div>
+        <div className="academy-section-heading"><h3 id="academy-roster-title"><Users size={19} />{t('academy.currentYouth')}</h3><span>{youthCount} / {youthLimit} {t('academy.players')}</span></div>
         {!data.roster.length ? <div className="academy-empty"><Sprout />{t('academy.rosterEmpty')}</div> : <div className="academy-table-wrap"><table>
           <thead><tr><th>{t('academy.player')}</th><th>{t('academy.position')}</th><th>{t('academy.age')}</th><th>{t('academy.ovr')}</th><th>{t('academy.potential')}</th></tr></thead>
           <tbody>{data.roster.map(player => {

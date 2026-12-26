@@ -905,6 +905,9 @@ export interface ClubSquadGroupsResponse {
   totalPlayers: number;
   firstTeamCount: number;
   youthTeamCount: number;
+  firstTeamLimit?: number;
+  youthTeamLimit?: number;
+  academyLevel?: number;
 }
 
 export interface ClubMatchItem {

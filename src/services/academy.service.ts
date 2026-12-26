@@ -6,6 +6,9 @@ export interface AcademyOverview {
   academyLevel: number;
   intakeLevel: number | null;
   rules: { level: number; candidateCount: number; eliteProbability: number; minOvr: number; maxOvr: number } | null;
+  youthLimit?: number;
+  youthCount?: number;
+  isYouthFull?: boolean;
   totalCandidates: number;
   remainingCandidates: number;
   transferOpen: boolean;

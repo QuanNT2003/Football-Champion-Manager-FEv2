@@ -3,10 +3,11 @@ import { hasPlayerRestrictions } from '../utils/playerAvailability';
 import { useTranslation } from '../i18n';
 import { PlayerAvatar } from './common/PlayerAvatar';
 import React, { useState } from 'react';
-import { Player } from '../types';
+import { Club, Player } from '../types';
 import { formatCurrency } from '../utils/formatters';
-import { Search, Users, Shield, Sparkles, Award, Zap, ChevronRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { Search, Users, Shield, Sparkles, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react';
 import { playersApi } from '../services/players.service';
+import { evaluateSquadLimits, formatSquadLimitError } from '../utils/squadLimits';
 import { SquadSortHeader } from './common/SquadSortHeader';
 import {
   defaultSquadSort, getSquadFitness, getSquadOvr, getSquadPosition, getSquadPositionCategory,
@@ -15,13 +16,14 @@ import {
 import type { SquadSort, SquadSortKey } from '../utils/squadSorting';
 
 interface Props {
+  club?: Club | null;
   players: Player[];
   onSelectPlayer: (player: Player) => void;
   onUpdateTransferListing: (playerId: string, isTransfer: boolean, isLoan: boolean, price?: number) => void;
   onRefreshSquad?: () => void;
 }
 
-export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshSquad }) => {
+export const SquadView: React.FC<Props> = ({ club, players, onSelectPlayer, onRefreshSquad }) => {
   const { t } = useTranslation();
   const [squadTab, setSquadTab] = useState<'FIRST_TEAM' | 'YOUTH_U21'>('FIRST_TEAM');
   const [sorts, setSorts] = useState<Record<'FIRST_TEAM' | 'YOUTH_U21', SquadSort>>({
@@ -35,12 +37,14 @@ export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshS
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [movingPlayerId, setMovingPlayerId] = useState<string | null>(null);
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
+  const [errorNotification, setErrorNotification] = useState<string | null>(null);
 
   const handleMoveSquad = async (player: Player) => {
     const isCurrentFirstTeam = !player.squad_type || player.squad_type === 'FIRST_TEAM';
     const targetSquad: 'FIRST_TEAM' | 'YOUTH_U21' = isCurrentFirstTeam ? 'YOUTH_U21' : 'FIRST_TEAM';
 
     setMovingPlayerId(player.id);
+    setErrorNotification(null);
     try {
       const res = await playersApi.moveSquad(player.id, targetSquad);
       const assignedNum = res.player?.squad_number;
@@ -57,14 +61,42 @@ export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshS
       onRefreshSquad?.();
     } catch (err: any) {
       console.error('Failed to move player squad:', err);
-      alert(err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình'));
+      setSuccessNotification(null);
+      setErrorNotification(
+        formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình')
+      );
+      onRefreshSquad?.();
     } finally {
       setMovingPlayerId(null);
     }
   };
 
-  const firstTeamCount = players.filter((p) => !p.squad_type || p.squad_type === 'FIRST_TEAM').length;
-  const youthCount = players.filter((p) => p.squad_type === 'YOUTH_U21' || p.squad_type === 'YOUTH_U19').length;
+  const limits = evaluateSquadLimits(players, club);
+  const { firstTeamCount, firstTeamLimit, youthCount, youthLimit, academyLevel } = limits;
+  const overLimitMessage = limits.isFirstTeamOverLimit && limits.isYouthOverLimit
+    ? t('squad.over_limit_both', {
+        firstCount: firstTeamCount,
+        firstLimit: firstTeamLimit,
+        firstOver: limits.firstTeamOverBy,
+        youthCount,
+        youthLimit,
+        youthOver: limits.youthOverBy,
+        level: academyLevel,
+      })
+    : limits.isFirstTeamOverLimit
+      ? t('squad.over_limit_first_team', {
+          count: firstTeamCount,
+          limit: firstTeamLimit,
+          over: limits.firstTeamOverBy,
+        })
+      : limits.isYouthOverLimit
+        ? t('squad.over_limit_youth_team', {
+            count: youthCount,
+            limit: youthLimit,
+            over: limits.youthOverBy,
+            level: academyLevel,
+          })
+        : null;
   
   const filtered = players.filter((p) => {
     // 1. Tách biệt hai đội 1 và đội trẻ - ở tab nào chỉ hiện đội đó
@@ -97,6 +129,72 @@ export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshS
 
   return (
     <div className="view-container squad-page-view">
+      {/* Squad Limit Overflow Alert Banner */}
+      {overLimitMessage && (
+        <div
+          role="alert"
+          style={{
+            padding: '14px 20px',
+            borderRadius: '12px',
+            background: 'var(--game-gold-soft)',
+            border: '1.5px solid var(--game-gold-line)',
+            color: 'var(--game-gold)',
+            fontSize: '0.9rem',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.16)',
+          }}
+        >
+          <AlertTriangle size={20} style={{ color: 'var(--game-gold)', flexShrink: 0, marginTop: '2px' }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <strong style={{ fontSize: '0.94rem' }}>{t('squad.over_limit_title', 'Cảnh báo vượt giới hạn phòng thay đồ')}</strong>
+            <span style={{ color: 'var(--game-text)', fontWeight: 500, lineHeight: 1.5 }}>{overLimitMessage}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Move Error Notification Banner */}
+      {errorNotification && (
+        <div
+          role="alert"
+          style={{
+            padding: '12px 18px',
+            borderRadius: '12px',
+            background: 'var(--game-danger-soft)',
+            border: '1.5px solid var(--game-danger)',
+            color: 'var(--game-danger)',
+            fontWeight: 600,
+            fontSize: '0.9rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{errorNotification}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setErrorNotification(null)}
+            aria-label={t('common.close', 'Đóng')}
+            style={{
+              background: 'transparent',
+              border: 0,
+              color: 'inherit',
+              cursor: 'pointer',
+              padding: '4px',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Toast Notification Banner */}
       {successNotification && (
         <div
@@ -141,7 +239,7 @@ export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshS
                 } : {})
               }}
             >
-              <Shield size={14} style={{ marginRight: 5, display: 'inline' }} /> {t('squad.first_team', 'Đội Một')} ({firstTeamCount})
+              <Shield size={14} style={{ marginRight: 5, display: 'inline' }} /> {t('squad.first_team', 'Đội Một')} ({firstTeamCount}/{firstTeamLimit})
             </button>
             <button
               type="button"
@@ -156,14 +254,22 @@ export const SquadView: React.FC<Props> = ({ players, onSelectPlayer, onRefreshS
                 } : {})
               }}
             >
-              <Sparkles size={14} style={{ marginRight: 5, display: 'inline' }} /> {t('squad.youth_team', 'Đội Trẻ U21')} ({youthCount})
+              <Sparkles size={14} style={{ marginRight: 5, display: 'inline' }} /> {t('squad.youth_team', 'Đội Trẻ U21')} ({youthCount}/{youthLimit})
             </button>
             
           </div>
 
           <div style={{ fontSize: '0.85rem', color: 'var(--game-muted)', fontWeight: 600 }}>
-            {squadTab === 'FIRST_TEAM' && t('squad.first_team_desc', '⚽ Danh sách thi đấu chính thức Đội Một')}
-            {squadTab === 'YOUTH_U21' && t('squad.youth_team_desc', '✨ Tài năng trẻ Học viện U21 & Cúp U21 Quốc Gia')}
+            {squadTab === 'FIRST_TEAM' && (
+              <>
+                {t('squad.first_team_desc', '⚽ Danh sách thi đấu chính thức Đội Một')} · {t('squad.limit_first_team', { limit: firstTeamLimit })}
+              </>
+            )}
+            {squadTab === 'YOUTH_U21' && (
+              <>
+                {t('squad.youth_team_desc', '✨ Tài năng trẻ Học viện U21 & Cúp U21 Quốc Gia')} · {t('squad.limit_youth_team', { limit: youthLimit, level: academyLevel })}
+              </>
+            )}
           </div>
         </div>
 

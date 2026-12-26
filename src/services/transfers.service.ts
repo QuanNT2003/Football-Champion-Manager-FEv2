@@ -270,7 +270,7 @@ export const transfersApi = {
     proposed_wage?: number;
     contract_years?: number;
   }) =>
-    request('/transfers/offers', {
+    request<{ message: string; offerId?: string; id?: string }>('/transfers/offers', {
       method: 'POST',
       body: JSON.stringify({
         player_id: data.player_id,

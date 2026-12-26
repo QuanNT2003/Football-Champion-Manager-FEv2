@@ -87,7 +87,7 @@ export const ClubPlayersTab: React.FC<Props> = ({
               }}
             >
               <Shield size={14} style={{ marginRight: 5, display: 'inline' }} />
-              {t('club_detail.first_team')} ({squadGroups?.firstTeamCount ?? 0})
+              {t('club_detail.first_team')} ({squadGroups?.firstTeamCount ?? 0}{squadGroups?.firstTeamLimit ? `/${squadGroups.firstTeamLimit}` : ''})
             </button>
 
             <button
@@ -109,7 +109,7 @@ export const ClubPlayersTab: React.FC<Props> = ({
               }}
             >
               <Sparkles size={14} style={{ marginRight: 5, display: 'inline' }} />
-              {t('club_detail.youth_team')} ({squadGroups?.youthTeamCount ?? 0})
+              {t('club_detail.youth_team')} ({squadGroups?.youthTeamCount ?? 0}{squadGroups?.youthTeamLimit ? `/${squadGroups.youthTeamLimit}` : ''})
             </button>
           </div>
 

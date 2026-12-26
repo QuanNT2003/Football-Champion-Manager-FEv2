@@ -6,6 +6,7 @@ import { clubsApi } from '../../services/clubs.service';
 import { StaffMarketItem, TransferStaffSummary, transfersApi } from '../../services/transfers.service';
 import { Player, TimelineData, TransferOffer } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
+import { formatSquadLimitError } from '../../utils/squadLimits';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { RoleBadge } from '../common/RoleBadge';
 import { PlayerDetailModal } from '../player';
@@ -232,7 +233,7 @@ export function ClubTransfersView({ currentClubId, cashBalance, players, season,
       await action.run();
       setAction(null);
     } catch (error: any) {
-      setActionError(error?.response?.data?.message || error?.message || t('common.error'));
+      setActionError(formatSquadLimitError(error, t) || error?.response?.data?.message || error?.message || t('common.error'));
     } finally {
       refreshAfterChange();
       setWorking(false);

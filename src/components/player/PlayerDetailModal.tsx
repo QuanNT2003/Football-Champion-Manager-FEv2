@@ -16,6 +16,7 @@ import { RenewContractModal } from '../common/RenewContractModal';
 import React, { useState, useEffect } from 'react';
 import { Player, PlayerDetailData } from '../../types';
 import { formatCurrency, formatNumber, getFacepackUrl } from '../../utils/formatters';
+import { formatSquadLimitError } from '../../utils/squadLimits';
 import { playersApi } from '../../services/players.service';
 import { transfersApi } from '../../services/transfers.service';
 import {
@@ -93,7 +94,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
       onPlayerUpdated?.();
     } catch (err: any) {
       console.error('Failed to move player squad:', err);
-      alert(err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình'));
+      alert(formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('squad.modal_move_failed', 'Không thể điều chuyển đội hình'));
     } finally {
       setIsMovingSquad(false);
     }
@@ -286,15 +287,25 @@ export const PlayerDetailModal: React.FC<Props> = ({
     try {
       setCancellingOffer(true);
       setOfferError('');
-      await transfersApi.cancelOffer(existingOffer.id, String(currentClubId));
+      let offerId = existingOffer.id;
+      if (!offerId) {
+        const targetPlayerId = (player as any).playerId || player.id;
+        const latestOffer = await transfersApi.getPlayerOffer(String(currentClubId), String(targetPlayerId));
+        offerId = latestOffer?.id;
+      }
+      if (!offerId) {
+        setOfferError(t('player_modal.cancel_offer_failed', 'Không thể hủy đề nghị.'));
+        return;
+      }
+      await transfersApi.cancelOffer(String(offerId), String(currentClubId));
       setOfferSuccess(t('player_modal.cancel_offer_success', 'Đã hủy lời đề nghị chuyển nhượng thành công!'));
-      setExistingOffer({ ...existingOffer, status: 'CANCELLED' });
+      setExistingOffer({ ...existingOffer, id: String(offerId), status: 'CANCELLED' });
       setConfirmCancelModal(false);
       if (onOfferSuccess) {
         onOfferSuccess();
       }
     } catch (err: any) {
-      setOfferError(err.response?.data?.message || err.message || t('player_modal.cancel_offer_failed', 'Không thể hủy đề nghị.'));
+      setOfferError(formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('player_modal.cancel_offer_failed', 'Không thể hủy đề nghị.'));
     } finally {
       setCancellingOffer(false);
     }
@@ -356,7 +367,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
 
     try {
       setOfferSubmitting(true);
-      await transfersApi.makeOffer({
+      const res = await transfersApi.makeOffer({
         player_id: String(targetPlayerId),
         to_club_id: isFreeAgent ? undefined : String(targetClubId),
         offer_amount: isLoan || isFreeAgent ? 0 : offerAmount,
@@ -372,7 +383,10 @@ export const PlayerDetailModal: React.FC<Props> = ({
           : t('player_modal.buy_offer_sent', 'Đã gửi lời đề nghị mua đứt cầu thủ thành công tới CLB chủ quản!')
       );
       setExistingOffer({
+        id: res?.offerId || res?.id,
         status: 'PENDING',
+        proposed_wage: proposedWage,
+        contract_years: contractYears,
         is_loan: isFreeAgent ? false : isLoan,
         offer_amount: isLoan || isFreeAgent ? 0 : offerAmount,
       });
@@ -381,7 +395,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
         onOfferSuccess();
       }
     } catch (err: any) {
-      setOfferError(err.response?.data?.message || err.message || t('player_modal.send_offer_failed', 'Không thể gửi đề nghị chuyển nhượng.'));
+      setOfferError(formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('player_modal.send_offer_failed', 'Không thể gửi đề nghị chuyển nhượng.'));
     } finally {
       setOfferSubmitting(false);
     }

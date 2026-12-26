@@ -290,10 +290,11 @@ export function App() {
           path="/squad"
           element={
             <SquadView
+              club={club}
               onUpdateTransferListing={handleUpdateTransferListing}
               players={players}
               onSelectPlayer={setSelectedPlayer}
-              onRefreshSquad={() => club && loadClubSquad(club.id)}
+              onRefreshSquad={refreshClubData}
             />
           }
         />
