@@ -265,6 +265,8 @@ export const vi: Translations = {
   'club_news.unread': 'Chưa đọc',
   'club_news.unread_count': '{count} chưa đọc',
   'club_news.mark_read': 'Đánh dấu đã đọc',
+  'club_news.mark_all_read': 'Đọc tất cả',
+  'club_news.marking_all': 'Đang cập nhật…',
   'club_news.loading': 'Đang tải thông báo…',
   'club_news.load_error': 'Không tải được thông báo.',
   'club_news.read_error': 'Không đánh dấu đã đọc được. Vui lòng thử lại.',

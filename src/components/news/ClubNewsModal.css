@@ -17,6 +17,28 @@
   border: 1px solid var(--game-line);
   border-radius: 6px;
 }
+.news-inbox-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.news-mark-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--game-green-line);
+  background: var(--game-accent-soft);
+  color: var(--game-accent);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter .15s ease, opacity .15s ease;
+}
+.news-mark-all-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.news-mark-all-btn:disabled { opacity: .45; cursor: not-allowed; }
 .news-inbox-pagination { justify-content: center; border-top: 1px solid var(--game-line); }
 .news-inbox-message { padding: 8px 20px; color: var(--game-muted); }
 .news-inbox-message button { margin-left: 12px; }

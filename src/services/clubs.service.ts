@@ -48,6 +48,9 @@ export const clubsApi = {
   markNewsRead: (id: string, newsId: string) =>
     request<{ id: string; is_read: boolean; read_at: string; unreadTotal: number }>(`/clubs/${id}/news/${newsId}/read`, { method: 'POST' }),
 
+  markAllNewsRead: (id: string) =>
+    request<{ markedCount: number; read_at: string; unreadTotal: number }>(`/clubs/${id}/news/read-all`, { method: 'POST' }),
+
   getMyClub: () => request<Club | null>('/clubs/my-club'),
 
   getStarterCountries: (search?: string) =>

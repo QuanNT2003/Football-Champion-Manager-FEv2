@@ -68,8 +68,40 @@ export function useClubNews(clubId: string, onUnreadCountChange: (count: number)
     }
   };
 
+  const markAllRead = async () => {
+    if (marking || !data || data.unreadTotal <= 0) return;
+    setMarking(true);
+    setError(null);
+    ++requestVersion.current;
+    try {
+      const result = await clubsApi.markAllNewsRead(clubId);
+      if (!alive.current) return;
+      setSelectedNews(current => current ? { ...current, is_read: true, read_at: current.read_at || result.read_at } : current);
+      setData(current => current ? {
+        ...current,
+        unreadTotal: result.unreadTotal,
+        items: current.items.map(news => news.is_read ? news : { ...news, is_read: true, read_at: news.read_at || result.read_at }),
+      } : current);
+      onUnreadCountChange(result.unreadTotal);
+      if (readStatus === 'unread') {
+        setPage(1);
+      }
+      setLoading(true);
+      setRevision(value => value + 1);
+    } catch {
+      if (alive.current) {
+        setError('read');
+        setLoading(false);
+      }
+    } finally {
+      if (alive.current) {
+        setMarking(false);
+      }
+    }
+  };
+
   return {
-    data, selectedNews, loading, error, marking, readStatus, showNews,
+    data, selectedNews, loading, error, marking, readStatus, showNews, markAllRead,
     retry: () => { setLoading(true); setError(null); setRevision(value => value + 1); },
     changePage: (next: number) => { setLoading(true); setError(null); setSelectedNews(null); setPage(next); },
     changeReadStatus: (status: ClubNewsReadStatus) => {

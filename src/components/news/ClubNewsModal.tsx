@@ -12,6 +12,7 @@ import {
   Bell,
   FileText,
   CheckCircle2,
+  CheckCheck,
   List,
   ArrowRight,
 } from 'lucide-react';
@@ -32,7 +33,7 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
 }) => {
   const { t, language } = useTranslation();
   const [activeTab, setActiveTab] = useState<'content' | 'list'>('list');
-  const { data, selectedNews, loading, error, marking, readStatus, showNews, retry, changePage, changeReadStatus } = useClubNews(clubId, onUnreadCountChange);
+  const { data, selectedNews, loading, error, marking, readStatus, showNews, markAllRead, retry, changePage, changeReadStatus } = useClubNews(clubId, onUnreadCountChange);
   const newsList = data?.items ?? [];
   const total = data?.total ?? 0;
   const page = data?.page ?? 1;
@@ -286,7 +287,18 @@ export const ClubNewsModal: React.FC<ClubNewsModalProps> = ({
               <option value="read">{t('club_news.read')}</option>
             </select>
           </label>
-          <span>{t('club_news.unread_count', { count: data?.unreadTotal ?? 0 })}</span>
+          <div className="news-inbox-toolbar-actions">
+            <span>{t('club_news.unread_count', { count: data?.unreadTotal ?? 0 })}</span>
+            <button
+              type="button"
+              className="news-mark-all-btn"
+              disabled={loading || marking || (data?.unreadTotal ?? 0) === 0}
+              onClick={() => void markAllRead()}
+            >
+              <CheckCheck size={15} />
+              <span>{t(marking ? 'club_news.marking_all' : 'club_news.mark_all_read')}</span>
+            </button>
+          </div>
           {currentNews && !currentNews.is_read && activeTab === 'content' && (
             <button type="button" className="pm-nav-btn" disabled={marking} onClick={() => void showNews(currentNews)}>
               {t('club_news.mark_read')}

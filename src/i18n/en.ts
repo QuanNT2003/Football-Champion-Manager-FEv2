@@ -265,6 +265,8 @@ export const en: Translations = {
   'club_news.unread': 'Unread',
   'club_news.unread_count': '{count} unread',
   'club_news.mark_read': 'Mark as read',
+  'club_news.mark_all_read': 'Mark all as read',
+  'club_news.marking_all': 'Updating…',
   'club_news.loading': 'Loading notifications…',
   'club_news.load_error': 'Unable to load notifications.',
   'club_news.read_error': 'Unable to mark as read. Please try again.',
