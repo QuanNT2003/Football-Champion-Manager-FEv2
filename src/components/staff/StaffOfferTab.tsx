@@ -10,6 +10,7 @@ interface Props {
   proposedWage: number;
   contractYears: number;
   signingBonus: number;
+  compensationFee: number;
   roleOffered: string;
   submittingOffer: boolean;
   offerSuccess: string;
@@ -19,6 +20,7 @@ interface Props {
   setProposedWage: (val: number) => void;
   setContractYears: (val: number) => void;
   setSigningBonus: (val: number) => void;
+  setCompensationFee: (val: number) => void;
   setRoleOffered: (val: string) => void;
   handleSubmitOffer: () => void;
   onOpenCancelConfirm: () => void;
@@ -30,6 +32,7 @@ export const StaffOfferTab: React.FC<Props> = ({
   proposedWage,
   contractYears,
   signingBonus,
+  compensationFee,
   roleOffered,
   submittingOffer,
   offerSuccess,
@@ -38,11 +41,17 @@ export const StaffOfferTab: React.FC<Props> = ({
   setProposedWage,
   setContractYears,
   setSigningBonus,
+  setCompensationFee,
   setRoleOffered,
   handleSubmitOffer,
   onOpenCancelConfirm,
 }) => {
   const { t } = useTranslation();
+  const ownerClub = detail?.currentContract?.club ?? null;
+  const hasOwnerClub = Boolean(ownerClub);
+  const suggestedCompensation = hasOwnerClub
+    ? Math.round((detail?.currentContract?.salary || detail?.estimatedWage || 5000) * 12)
+    : 0;
 
   if (isCurrentOwnStaff) {
     return (
@@ -97,6 +106,9 @@ export const StaffOfferTab: React.FC<Props> = ({
             {detail.existingOffer.signing_bonus > 0 && (
               <div>{t('staff.signing_bonus_item', 'Lót tay:')} <strong>{formatMoney(detail.existingOffer.signing_bonus)}</strong></div>
             )}
+            {(hasOwnerClub || (detail.existingOffer.compensation_fee ?? 0) > 0) && (
+              <div>{t('staff.compensation_fee_item', 'Phí bồi thường:')} <strong>{formatMoney(detail.existingOffer.compensation_fee || 0)}</strong></div>
+            )}
           </div>
 
           <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
@@ -132,6 +144,25 @@ export const StaffOfferTab: React.FC<Props> = ({
           <AlertTriangle size={16} /> {offerError}
         </div>
       )}
+
+      {/* Thông báo cơ chế tuyển mộ nhân sự */}
+      <div
+        style={{
+          background: hasOwnerClub ? 'var(--game-info-soft)' : 'var(--game-input)',
+          border: `1px solid ${hasOwnerClub ? 'var(--game-info-line)' : 'var(--game-line)'}`,
+          color: hasOwnerClub ? 'var(--game-info)' : 'var(--game-muted)',
+          borderRadius: '10px',
+          padding: '0.8rem 1rem',
+          marginBottom: '1rem',
+          fontSize: '0.84rem',
+          lineHeight: 1.5,
+          fontWeight: hasOwnerClub ? 600 : 500,
+        }}
+      >
+        {hasOwnerClub
+          ? t('staff.employed_compensation_notice', { club: ownerClub!.name })
+          : t('staff.free_agent_notice')}
+      </div>
 
       {/* Form đề nghị */}
       <div style={{ background: 'var(--game-input)', border: '1px solid var(--game-line)', borderRadius: '12px', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -209,6 +240,26 @@ export const StaffOfferTab: React.FC<Props> = ({
               <option value={5}>{t('staff.year_n', '{n} Năm').replace('{n}', '5')}</option>
             </select>
           </div>
+
+          {/* Phí bồi thường cho CLB chủ quản (chỉ khi nhân sự đang có CLB) */}
+          {hasOwnerClub && (
+            <div>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
+                {t('staff.compensation_fee_label', 'Phí bồi thường cho CLB chủ quản (€)')}
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="5000"
+                value={compensationFee}
+                onChange={(e) => setCompensationFee(Math.max(0, Number(e.target.value) || 0))}
+                style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
+              />
+              <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.2rem' }}>
+                {t('staff.compensation_fee_hint', { fee: formatMoney(suggestedCompensation), club: ownerClub!.name })}
+              </div>
+            </div>
+          )}
 
           {/* Phí lót tay */}
           <div>

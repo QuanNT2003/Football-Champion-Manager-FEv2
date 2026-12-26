@@ -162,6 +162,21 @@ export function formatSquadLimitError(err: unknown, t: TranslateFn): string | nu
           });
     case 'INVALID_ENTITY_ID':
       return t('transfers.error_invalid_id');
+    case 'STAFF_INSUFFICIENT_BUDGET': {
+      const required = Number(params.required || 0).toLocaleString();
+      const balance = Number(params.balance || 0).toLocaleString();
+      return isOtherClub
+        ? t('staff.error_insufficient_budget_other', { club, required, balance })
+        : t('staff.error_insufficient_budget', { required, balance });
+    }
+    case 'STAFF_ROLE_SLOT_OCCUPIED':
+      return isOtherClub
+        ? t('staff.offer_role_occupied_other', { club })
+        : t('staff.offer_role_occupied');
+    case 'STAFF_ROLE_SLOT_RESERVED':
+      return t('staff.offer_role_reserved');
+    case 'STAFF_NOT_AT_CLUB':
+      return t('staff.error_not_at_club');
     default:
       return null;
   }

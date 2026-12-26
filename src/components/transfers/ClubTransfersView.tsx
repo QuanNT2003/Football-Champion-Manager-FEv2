@@ -203,14 +203,28 @@ export function ClubTransfersView({ currentClubId, cashBalance, players, season,
           { label: t('club_transfers.weekly_wage'), value: formatCurrency(offer.wage) },
           { label: t('club_transfers.signing_bonus'), value: formatCurrency(offer.bonus) },
           { label: t('club_transfers.duration'), value: t('club_transfers.years', { count: offer.years }) },
-          ...(offer.compensation > 0 ? [{ label: t('club_transfers.compensation'), value: formatCurrency(offer.compensation) }] : []),
+          ...(offer.compensation > 0 || !arriving ? [{ label: t('club_transfers.compensation'), value: formatCurrency(offer.compensation) }] : []),
         ],
         actions: arriving ? [{
           label: t('club_transfers.cancel_offer'),
           message: t('club_transfers.confirm_cancel_staff'),
           variant: 'danger',
           run: () => transfersApi.cancelStaffOffer(offer.id, currentClubId),
-        }] : [],
+        }] : [{
+          label: t('club_transfers.accept_offer'),
+          message: t('club_transfers.confirm_accept_staff', {
+            name: offer.staff.name,
+            club: offer.club?.name ?? t('club_transfers.free_agent'),
+            fee: formatCurrency(offer.compensation),
+          }),
+          variant: 'success',
+          run: () => transfersApi.respondStaffOffer(offer.id, { response: 'ACCEPTED', clubId: currentClubId }),
+        }, {
+          label: t('club_transfers.reject_offer'),
+          message: t('club_transfers.confirm_reject_staff'),
+          variant: 'danger',
+          run: () => transfersApi.respondStaffOffer(offer.id, { response: 'REJECTED', clubId: currentClubId }),
+        }],
       });
       cards.set(person.id, card);
     }

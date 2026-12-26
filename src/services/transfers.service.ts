@@ -152,6 +152,7 @@ export interface StaffDetailResponse {
     proposed_wage: number;
     contract_years: number;
     signing_bonus: number;
+    compensation_fee?: number;
     status: string;
     createdAt: string;
   } | null;
@@ -355,6 +356,7 @@ export const transfersApi = {
     proposed_wage: number;
     contract_years: number;
     signing_bonus?: number;
+    compensation_fee?: number;
   }) =>
     request<{ message: string; offer: any }>('/transfers/staff-offers', {
       method: 'POST',
@@ -373,6 +375,15 @@ export const transfersApi = {
     request(`/transfers/staff-offers/${offerId}/cancel`, {
       method: 'PUT',
       body: JSON.stringify({ clubId }),
+    }),
+
+  respondStaffOffer: (
+    offerId: string,
+    data: { response: 'ACCEPTED' | 'REJECTED'; clubId?: string }
+  ) =>
+    request(`/transfers/staff-offers/${offerId}/respond`, {
+      method: 'PUT',
+      body: JSON.stringify({ response: data.response, club_id: data.clubId }),
     }),
 
   renewPlayerContract: (playerId: string, data: { additional_seasons: number; proposed_wage: number; club_id?: string }) =>

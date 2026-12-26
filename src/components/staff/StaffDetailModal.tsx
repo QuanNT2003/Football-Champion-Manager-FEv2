@@ -27,6 +27,7 @@ import { StaffContractTab } from './StaffContractTab';
 import { RenewContractModal } from '../common/RenewContractModal';
 import { getFacepackUrl, formatCurrency } from '../../utils/formatters';
 import { notifyGameToast } from '../../utils/gameToast';
+import { formatSquadLimitError } from '../../utils/squadLimits';
 
 function defaultOfferRole(staffType: string) {
   switch (staffType) {
@@ -69,6 +70,7 @@ export const StaffDetailModal: React.FC<Props> = ({
   const [proposedWage, setProposedWage] = useState<number>(staff.wage || 5000);
   const [contractYears, setContractYears] = useState<number>(2);
   const [signingBonus, setSigningBonus] = useState<number>(staff.signingFee || 0);
+  const [compensationFee, setCompensationFee] = useState<number>(0);
   const [roleOffered, setRoleOffered] = useState(() => defaultOfferRole(staff.staffType));
   const [submittingOffer, setSubmittingOffer] = useState<boolean>(false);
   const [offerSuccess, setOfferSuccess] = useState<string>('');
@@ -178,6 +180,14 @@ export const StaffDetailModal: React.FC<Props> = ({
         setProposedWage(data.existingOffer?.proposed_wage || data.estimatedWage || 5000);
         setContractYears(data.existingOffer?.contract_years || 2);
         setSigningBonus(data.existingOffer?.signing_bonus || 0);
+        const suggestedCompensation = data.currentContract?.club
+          ? Math.round((data.currentContract.salary || data.estimatedWage || 5000) * 12)
+          : 0;
+        setCompensationFee(
+          data.existingOffer?.compensation_fee !== undefined
+            ? data.existingOffer.compensation_fee
+            : suggestedCompensation,
+        );
         setRoleOffered(data.existingOffer?.role_offered || defaultOfferRole(data.staffType));
       }
     } catch (err: any) {
@@ -271,17 +281,17 @@ export const StaffDetailModal: React.FC<Props> = ({
         proposed_wage: proposedWage,
         contract_years: contractYears,
         signing_bonus: signingBonus,
+        compensation_fee: detail?.currentContract?.club ? Math.max(0, compensationFee) : 0,
       });
       setOfferSuccess(t('staff.offer_success', 'Gửi lời đề nghị tuyển mộ thành công!'));
       loadDetail(staff.id);
       if (onOfferSuccess) onOfferSuccess();
     } catch (err: any) {
-      const errorCode = err.response?.data?.code;
-      const codeMessage: Record<string, string> = {
-        STAFF_ROLE_SLOT_OCCUPIED: t('staff.offer_role_occupied', 'CLB đã có nhân sự đảm nhiệm vai trò này.'),
-        STAFF_ROLE_SLOT_RESERVED: t('staff.offer_role_reserved', 'Vai trò này đã được giữ chỗ bởi một đề nghị đang chờ.'),
-      };
-      setOfferError(codeMessage[errorCode] || err.response?.data?.message || t('staff.offer_failed', 'Không thể gửi lời đề nghị, vui lòng thử lại'));
+      setOfferError(
+        formatSquadLimitError(err, t) ||
+        err.response?.data?.message ||
+        t('staff.offer_failed', 'Không thể gửi lời đề nghị, vui lòng thử lại'),
+      );
     } finally {
       setSubmittingOffer(false);
     }
@@ -555,6 +565,7 @@ export const StaffDetailModal: React.FC<Props> = ({
                       proposedWage={proposedWage}
                       contractYears={contractYears}
                       signingBonus={signingBonus}
+                      compensationFee={compensationFee}
                       roleOffered={roleOffered}
                       submittingOffer={submittingOffer}
                       offerSuccess={offerSuccess}
@@ -564,6 +575,7 @@ export const StaffDetailModal: React.FC<Props> = ({
                       setProposedWage={setProposedWage}
                       setContractYears={setContractYears}
                       setSigningBonus={setSigningBonus}
+                      setCompensationFee={setCompensationFee}
                       setRoleOffered={setRoleOffered}
                       handleSubmitOffer={handleSubmitOffer}
                       onOpenCancelConfirm={() => setShowCancelConfirm(true)}
