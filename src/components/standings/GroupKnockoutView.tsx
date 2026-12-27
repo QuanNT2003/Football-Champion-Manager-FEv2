@@ -11,6 +11,8 @@ import { Competition, GroupStandings, KnockoutBracketResponse, KnockoutRound, Pl
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { KnockoutBracketSection } from './KnockoutBracketSection';
+import { CompetitionFixturesTab } from './CompetitionFixturesTab';
+import { CompetitionHistoryTab } from './CompetitionHistoryTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CountrySelectModal } from './CountrySelectModal';
@@ -32,7 +34,7 @@ export const GroupKnockoutView: React.FC = () => {
   const queryCompId = searchParams.get('id');
   const compId = queryCompId || (isYouth ? '13' : '8');
 
-  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'teams' | 'stats'>('groups');
+  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'fixtures' | 'history' | 'teams' | 'stats'>('groups');
   const [loading, setLoading] = useState<boolean>(true);
   const [countries, setCountries] = useState<CompetitionCountry[]>([]);
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
@@ -199,14 +201,14 @@ export const GroupKnockoutView: React.FC = () => {
             )}
           </div>
 
-          {/* 4 Tabs */}
-          <div style={{ display: 'flex', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
+          {/* Tabs */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
             <button
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -223,8 +225,8 @@ export const GroupKnockoutView: React.FC = () => {
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -235,6 +237,42 @@ export const GroupKnockoutView: React.FC = () => {
               onClick={() => setActiveTab('bracket')}
             >
               {t('standings.bracket', 'Vòng Knockout')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'fixtures' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'fixtures' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('fixtures')}
+            >
+              {t('standings.tab_fixtures', 'Lịch Đấu Vòng Này')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
             </button>
 
             <button
@@ -440,6 +478,18 @@ export const GroupKnockoutView: React.FC = () => {
           setSelectedRoundName={setSelectedRoundName}
           allKnockoutRounds={allKnockoutRounds}
           filteredKnockoutRounds={filteredKnockoutRounds}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'fixtures' ? (
+        <CompetitionFixturesTab
+          competitionId={currentComp?.id || compId}
+          countryId={viewingCountryId}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'history' ? (
+        <CompetitionHistoryTab
+          competitionId={currentComp?.id || compId}
+          countryId={viewingCountryId}
           currentClubId={currentClubId}
         />
       ) : activeTab === 'teams' ? (

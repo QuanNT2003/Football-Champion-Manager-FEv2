@@ -11,6 +11,8 @@ import { Competition, KnockoutBracketResponse, KnockoutRound, PlayerStat } from 
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { KnockoutBracketSection } from './KnockoutBracketSection';
+import { CompetitionFixturesTab } from './CompetitionFixturesTab';
+import { CompetitionHistoryTab } from './CompetitionHistoryTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CountrySelectModal } from './CountrySelectModal';
@@ -29,7 +31,7 @@ export const KnockoutCupView: React.FC = () => {
   // Cup ID: 6 (Cup), 7 (Super Cup), 13 (Youth Cup)
   const cupId = searchParams.get('id') || '6';
 
-  const [activeTab, setActiveTab] = useState<'bracket' | 'teams' | 'stats'>('bracket');
+  const [activeTab, setActiveTab] = useState<'bracket' | 'fixtures' | 'history' | 'teams' | 'stats'>('bracket');
   const [loading, setLoading] = useState<boolean>(true);
   const [countries, setCountries] = useState<CompetitionCountry[]>([]);
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
@@ -209,14 +211,14 @@ export const KnockoutCupView: React.FC = () => {
             </span>
           </div>
 
-          {/* Bộ 3 Tabs */}
-          <div style={{ display: 'flex', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
+          {/* Bộ Tabs */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
             <button
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -227,6 +229,42 @@ export const KnockoutCupView: React.FC = () => {
               onClick={() => setActiveTab('bracket')}
             >
               {t('standings.bracket', 'Sơ Đồ Thi Đấu')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'fixtures' ? 'var(--game-gold-strong)' : 'transparent',
+                color: activeTab === 'fixtures' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('fixtures')}
+            >
+              {t('standings.tab_fixtures', 'Lịch Đấu Vòng Này')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-gold-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
             </button>
 
             <button
@@ -280,6 +318,18 @@ export const KnockoutCupView: React.FC = () => {
           setSelectedRoundName={setSelectedRoundName}
           allKnockoutRounds={allKnockoutRounds}
           filteredKnockoutRounds={filteredKnockoutRounds}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'fixtures' ? (
+        <CompetitionFixturesTab
+          competitionId={cupId}
+          countryId={viewingCountryId}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'history' ? (
+        <CompetitionHistoryTab
+          competitionId={cupId}
+          countryId={viewingCountryId}
           currentClubId={currentClubId}
         />
       ) : activeTab === 'teams' ? (

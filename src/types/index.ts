@@ -363,6 +363,117 @@ export interface GroupStandings {
   standings: StandingItem[];
 }
 
+export type StandingsQualificationActionType =
+  | 'CHAMPION'
+  | 'QUALIFY_CONTINENTAL_C1'
+  | 'QUALIFY_CONTINENTAL_C2'
+  | 'QUALIFY_CONTINENTAL_C3'
+  | 'QUALIFY_KNOCKOUT'
+  | 'PROMOTION'
+  | 'PROMOTION_PLAYOFF'
+  | 'RELEGATION_PLAYOFF'
+  | 'RELEGATION'
+  | 'QUALIFY_SUPER_CUP';
+
+export interface StandingsZoneRule {
+  actionType: StandingsQualificationActionType;
+  minPosition: number;
+  maxPosition: number;
+  targetCompetitionId?: string | null;
+  targetTier?: number | null;
+  description?: string | null;
+}
+
+export interface StandingsQualificationMeta {
+  tier?: number | null;
+  teamCount?: number;
+  countryRank?: number | null;
+  confedCode?: string | null;
+  slots?: { c1: number; c2: number; c3: number } | null;
+}
+
+export interface CompetitionRoundSummary {
+  id: string;
+  roundNo: number;
+  name: string;
+  seasonDay: number;
+  stageName: string;
+  stageType: string;
+  matchCount: number;
+  finishedCount: number;
+}
+
+export interface CompetitionFixtureItem {
+  id: string;
+  seasonDay: number;
+  matchDate: string;
+  kickoffTime: string;
+  status: string;
+  roundNo: number | null;
+  roundName: string | null;
+  stageName: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  homeScore: number | null;
+  awayScore: number | null;
+  homePenaltyScore: number | null;
+  awayPenaltyScore: number | null;
+  resultType: string | null;
+  homeClub: KnockoutClub | null;
+  awayClub: KnockoutClub | null;
+  stadium: { id: string; name: string } | null;
+}
+
+export interface CompetitionFixturesResponse {
+  competitionId: string;
+  seasonId: string | null;
+  seasonNumber: number | null;
+  currentSeasonDay: number | null;
+  currentRoundNo: number | null;
+  selectedRoundNo: number | null;
+  rounds: CompetitionRoundSummary[];
+  matches: CompetitionFixtureItem[];
+}
+
+export interface CompetitionHistoryClub {
+  id: string;
+  name: string;
+  short_name?: string | null;
+  logo_url?: string | null;
+  points?: number | null;
+}
+
+export interface CompetitionSeasonHistoryItem {
+  seasonId: string;
+  seasonNumber: number;
+  seasonName: string;
+  groupName?: string | null;
+  achievedAt?: string | null;
+  champion: CompetitionHistoryClub | null;
+  runnerUp: CompetitionHistoryClub | null;
+  thirdPlace?: CompetitionHistoryClub | null;
+  finalScore?: string | null;
+}
+
+export interface CompetitionMostTitlesItem {
+  club: {
+    id: string;
+    name: string;
+    short_name?: string | null;
+    logo_url?: string | null;
+  };
+  titles: number;
+  runnerUps: number;
+  seasons: number[];
+}
+
+export interface CompetitionHistoryResponse {
+  competitionId: string;
+  competitionName: string;
+  seasons: CompetitionSeasonHistoryItem[];
+  mostTitles: CompetitionMostTitlesItem[];
+}
+
 export interface KnockoutClub {
   id: string;
   name: string;

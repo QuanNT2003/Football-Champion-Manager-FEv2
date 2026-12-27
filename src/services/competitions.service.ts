@@ -5,6 +5,10 @@ import {
   PlayerStat,
   GroupStandings,
   KnockoutBracketResponse,
+  StandingsZoneRule,
+  StandingsQualificationMeta,
+  CompetitionFixturesResponse,
+  CompetitionHistoryResponse,
 } from '../types';
 
 export interface CompetitionCountry {
@@ -118,9 +122,12 @@ export const competitionsApi = {
     if (params.length > 0) url += `?${params.join('&')}`;
     return request<{
       competitionId: string;
+      seasonId?: string | null;
       stageName: string;
       formatType?: 'LEAGUE' | 'KNOCKOUT' | 'GROUP_KNOCKOUT';
       formatLabel?: string;
+      qualificationRules?: StandingsZoneRule[];
+      qualificationMeta?: StandingsQualificationMeta;
       groups?: GroupStandings[];
       standings: StandingItem[];
     } | StandingItem[]>(url);
@@ -172,5 +179,28 @@ export const competitionsApi = {
     if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
     if (params.length > 0) url += `?${params.join('&')}`;
     return request<CompetitionTeam[]>(url);
+  },
+
+  getFixtures: (
+    competitionId: string,
+    countryId?: string,
+    seasonId?: string,
+    groupId?: string,
+    roundNo?: number,
+  ) => {
+    let url = `/competitions/${competitionId}/fixtures`;
+    const params: string[] = [];
+    if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
+    if (seasonId) params.push(`seasonId=${encodeURIComponent(seasonId)}`);
+    if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
+    if (roundNo != null) params.push(`roundNo=${encodeURIComponent(String(roundNo))}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+    return request<CompetitionFixturesResponse>(url);
+  },
+
+  getHistory: (competitionId: string, countryId?: string) => {
+    let url = `/competitions/${competitionId}/history`;
+    if (countryId) url += `?countryId=${encodeURIComponent(countryId)}`;
+    return request<CompetitionHistoryResponse>(url);
   },
 };

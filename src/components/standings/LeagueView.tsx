@@ -13,11 +13,13 @@ import {
   CompetitionCountry,
   CompetitionTeam,
 } from '../../services/competitions.service';
-import { Competition, StandingItem, GroupStandings, PlayerStat } from '../../types';
+import { Competition, StandingItem, GroupStandings, PlayerStat, StandingsZoneRule, StandingsQualificationMeta } from '../../types';
 
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { LeagueStandingsTable } from './LeagueStandingsTable';
+import { CompetitionFixturesTab } from './CompetitionFixturesTab';
+import { CompetitionHistoryTab } from './CompetitionHistoryTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CountrySelectModal } from './CountrySelectModal';
@@ -41,7 +43,7 @@ export const LeagueView: React.FC = () => {
   const [currentTier, setCurrentTier] = useState<number>(queryTier ? Number(queryTier) : 1);
 
   // Active Main Tab
-  const [activeTab, setActiveTab] = useState<'table' | 'teams' | 'stats'>('table');
+  const [activeTab, setActiveTab] = useState<'table' | 'fixtures' | 'history' | 'teams' | 'stats'>('table');
 
   // Selected Group (for multi-group tiers like Tier 2, 3, 4)
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -53,6 +55,8 @@ export const LeagueView: React.FC = () => {
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
   const [groups, setGroups] = useState<GroupStandings[]>([]);
   const [currentTableRows, setCurrentTableRows] = useState<StandingItem[]>([]);
+  const [qualificationRules, setQualificationRules] = useState<StandingsZoneRule[]>([]);
+  const [qualificationMeta, setQualificationMeta] = useState<StandingsQualificationMeta | null>(null);
   const [teams, setTeams] = useState<CompetitionTeam[]>([]);
   const [topScorers, setTopScorers] = useState<PlayerStat[]>([]);
   const [topAssists, setTopAssists] = useState<PlayerStat[]>([]);
@@ -136,6 +140,8 @@ export const LeagueView: React.FC = () => {
         if (res && 'standings' in res) {
           const fetchedGroups = res.groups || [];
           setGroups(fetchedGroups);
+          setQualificationRules(Array.isArray(res.qualificationRules) ? res.qualificationRules : []);
+          setQualificationMeta(res.qualificationMeta ?? null);
 
           // Tự động chọn Group có CLB của người dùng nếu có:
           let effectiveGroup = selectedGroupId;
@@ -163,6 +169,8 @@ export const LeagueView: React.FC = () => {
           }
         } else if (Array.isArray(res)) {
           setGroups([]);
+          setQualificationRules([]);
+          setQualificationMeta(null);
           setCurrentTableRows(res);
         }
 
@@ -326,14 +334,14 @@ export const LeagueView: React.FC = () => {
             </span>
           </div>
 
-          {/* KHOANH ĐỎ 2: BỘ 3 TABS (League Table, Teams Directory, Player Statistics) */}
-          <div style={{ display: 'flex', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
+          {/* KHOANH ĐỎ 2: BỘ TABS (Bảng Xếp Hạng, Lịch Đấu Vòng Này, Lịch Sử, Đội Bóng, Thống Kê) */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', background: 'var(--game-raised)', padding: '4px', borderRadius: '10px', gap: '4px' }}>
             <button
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -350,8 +358,44 @@ export const LeagueView: React.FC = () => {
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'fixtures' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'fixtures' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('fixtures')}
+            >
+              {t('standings.tab_fixtures', 'Lịch Đấu Vòng Này')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -368,8 +412,8 @@ export const LeagueView: React.FC = () => {
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 16px',
-                fontSize: '0.88rem',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
@@ -595,6 +639,21 @@ export const LeagueView: React.FC = () => {
           currentTableRows={currentTableRows}
           currentClubId={currentClubId}
           currentTier={currentTier}
+          qualificationRules={qualificationRules}
+          qualificationMeta={qualificationMeta}
+        />
+      ) : activeTab === 'fixtures' && currentComp ? (
+        <CompetitionFixturesTab
+          competitionId={currentComp.id}
+          countryId={viewingCountryId}
+          groupId={selectedGroupId || undefined}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'history' && currentComp ? (
+        <CompetitionHistoryTab
+          competitionId={currentComp.id}
+          countryId={viewingCountryId}
+          currentClubId={currentClubId}
         />
       ) : activeTab === 'teams' ? (
         <TeamsListView
