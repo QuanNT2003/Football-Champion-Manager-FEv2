@@ -114,6 +114,23 @@ export interface StaffDetailResponse {
     code: string;
   } | null;
   estimatedWage: number;
+  minAcceptableWage?: number;
+  wageValuation?: {
+    recommendedWage: number;
+    minAcceptableWage: number;
+    breakdown: {
+      baseAbilityWage: number;
+      abilityFactor: number;
+      reputationFactor: number;
+      achievementFactor: number;
+      tierFactor: number;
+      roleFactor: number;
+      contextFactor: number;
+      previousTier: number | null;
+      hasContinentalExperience: boolean;
+    };
+  } | null;
+  roleWages?: Record<string, { recommendedWage: number; minAcceptableWage: number }> | null;
   attributes: StaffAttributeItem[];
   groupedAttributes: {
     coaching: StaffAttributeItem[];

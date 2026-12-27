@@ -746,6 +746,23 @@ export interface PlayerDetailData extends Player {
   worth_display?: string;
   weekly_wage?: number;
   weekly_wages_display?: string;
+  estimated_wage?: number | null;
+  min_acceptable_wage?: number | null;
+  wage_valuation?: {
+    recommendedWage: number;
+    minAcceptableWage: number;
+    breakdown: {
+      baseAbilityWage: number;
+      abilityFactor: number;
+      reputationFactor: number;
+      achievementFactor: number;
+      tierFactor: number;
+      roleFactor: number;
+      contextFactor: number;
+      previousTier: number | null;
+      hasContinentalExperience: boolean;
+    };
+  } | null;
   discipline?: {
     status: 'CLEAN' | 'WARNING' | 'SUSPENDED';
     label: string;

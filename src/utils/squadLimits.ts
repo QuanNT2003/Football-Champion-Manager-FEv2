@@ -177,6 +177,18 @@ export function formatSquadLimitError(err: unknown, t: TranslateFn): string | nu
       return t('staff.offer_role_reserved');
     case 'STAFF_NOT_AT_CLUB':
       return t('staff.error_not_at_club');
+    case 'PLAYER_WAGE_TOO_LOW':
+      return t('player_offer.wage_too_low', {
+        proposed: Number(params.proposed || 0).toLocaleString(),
+        minWage: Number(params.minWage || 0).toLocaleString(),
+        recommendedWage: Number(params.recommendedWage || 0).toLocaleString(),
+      });
+    case 'STAFF_WAGE_TOO_LOW':
+      return t('staff.wage_too_low', {
+        proposed: Number(params.proposed || 0).toLocaleString(),
+        minWage: Number(params.minWage || 0).toLocaleString(),
+        recommendedWage: Number(params.recommendedWage || 0).toLocaleString(),
+      });
     default:
       return null;
   }

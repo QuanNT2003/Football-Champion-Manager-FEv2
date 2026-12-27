@@ -49,8 +49,12 @@ export const StaffOfferTab: React.FC<Props> = ({
   const { t } = useTranslation();
   const ownerClub = detail?.currentContract?.club ?? null;
   const hasOwnerClub = Boolean(ownerClub);
+  const activeRoleValuation = detail?.roleWages?.[roleOffered] ?? null;
+  const suggestedRoleWage = activeRoleValuation?.recommendedWage ?? detail?.estimatedWage ?? 5000;
+  const minRoleWage = activeRoleValuation?.minAcceptableWage ?? detail?.minAcceptableWage ?? null;
+  const isBelowMinWage = Boolean(minRoleWage && proposedWage < minRoleWage);
   const suggestedCompensation = hasOwnerClub
-    ? Math.round((detail?.currentContract?.salary || detail?.estimatedWage || 5000) * 12)
+    ? Math.round((detail?.currentContract?.salary || suggestedRoleWage) * 12)
     : 0;
 
   if (isCurrentOwnStaff) {
@@ -208,18 +212,31 @@ export const StaffOfferTab: React.FC<Props> = ({
 
           {/* Lương tuần */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
-              {t('staff.proposed_weekly_wage_label', 'Lương tuần đề xuất (€)')}
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.35rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
+                {t('staff.proposed_weekly_wage_label', 'Lương tuần đề xuất (€)')}
+              </label>
+              <button
+                type="button"
+                className="btn btn-xs btn-outline"
+                onClick={() => setProposedWage(suggestedRoleWage)}
+                style={{ fontSize: '0.72rem', padding: '2px 7px' }}
+              >
+                {t('player_offer.standard_wage_btn', 'Lương chuẩn')}
+              </button>
+            </div>
             <input
               type="number"
               step="500"
               value={proposedWage}
               onChange={(e) => setProposedWage(Number(e.target.value))}
-              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
+              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: `1px solid ${isBelowMinWage ? 'var(--game-danger)' : 'var(--game-line-strong)'}`, fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
             />
             <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.2rem' }}>
-              {t('staff.estimated_wage_label', 'Mức lương ước tính: {wage} / tuần').replace('{wage}', formatMoney(detail?.estimatedWage || 0))}
+              {t('staff.estimated_wage_label', 'Mức lương ước tính: {wage} / tuần').replace('{wage}', formatMoney(suggestedRoleWage))}
+              {minRoleWage ? (
+                <> · <span style={{ color: isBelowMinWage ? 'var(--game-danger)' : 'var(--game-muted)', fontWeight: isBelowMinWage ? 700 : 500 }}>{t('staff.min_wage_label', 'Tối thiểu: {wage} / tuần').replace('{wage}', formatMoney(minRoleWage))}</span></>
+              ) : null}
             </div>
           </div>
 

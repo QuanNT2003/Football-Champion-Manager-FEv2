@@ -11,6 +11,8 @@ export interface RenewContractModalProps {
   title?: string;
   name: string;
   currentWage: number;
+  suggestedWage?: number | null;
+  minAcceptableWage?: number | null;
   currentEndSeason: number;
   isLoading?: boolean;
   onConfirm: (data: { additionalSeasons: number; proposedWage: number }) => Promise<void>;
@@ -22,28 +24,35 @@ export const RenewContractModal: React.FC<RenewContractModalProps> = ({
   title,
   name,
   currentWage,
+  suggestedWage,
+  minAcceptableWage,
   currentEndSeason,
   isLoading = false,
   onConfirm,
 }) => {
   const { t } = useTranslation();
+  const initialWage =
+    minAcceptableWage && currentWage > 0 && currentWage < minAcceptableWage
+      ? (suggestedWage || minAcceptableWage)
+      : (currentWage || suggestedWage || 5000);
   const [additionalSeasons, setAdditionalSeasons] = useState<number>(2);
-  const [proposedWage, setProposedWage] = useState<number>(currentWage || 5000);
+  const [proposedWage, setProposedWage] = useState<number>(initialWage);
 
   useEffect(() => {
     if (isOpen) {
-      setProposedWage(currentWage || 5000);
+      setProposedWage(initialWage);
       setAdditionalSeasons(2);
     }
-  }, [isOpen, currentWage]);
+  }, [isOpen, initialWage]);
 
   if (!isOpen) return null;
 
   const newEndSeason = currentEndSeason + additionalSeasons;
+  const isBelowMinWage = Boolean(minAcceptableWage && proposedWage < minAcceptableWage);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading || proposedWage <= 0) return;
+    if (isLoading || proposedWage <= 0 || isBelowMinWage) return;
     await onConfirm({ additionalSeasons, proposedWage });
   };
 
@@ -222,7 +231,31 @@ export const RenewContractModal: React.FC<RenewContractModalProps> = ({
             />
 
             {/* Quick Adjustment Buttons */}
+            {(suggestedWage || minAcceptableWage) && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.4rem', fontSize: '0.78rem', color: 'var(--game-muted)' }}>
+                {suggestedWage ? (
+                  <span>
+                    {t('contract.suggested_wage_label', 'Lương đề xuất:')} <strong style={{ color: 'var(--game-ink)' }}>{formatCurrency(suggestedWage)} / {t('common.week', 'tuần')}</strong>
+                  </span>
+                ) : <span />}
+                {minAcceptableWage ? (
+                  <span style={{ color: isBelowMinWage ? 'var(--game-danger)' : 'var(--game-muted)', fontWeight: isBelowMinWage ? 700 : 500 }}>
+                    {t('contract.min_wage_label', 'Tối thiểu kỳ vọng:')} <strong>{formatCurrency(minAcceptableWage)} / {t('common.week', 'tuần')}</strong>
+                  </span>
+                ) : null}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
+              {suggestedWage ? (
+                <button
+                  type="button"
+                  className="btn btn-xs btn-outline"
+                  onClick={() => setProposedWage(suggestedWage)}
+                  style={{ fontSize: '0.75rem', padding: '3px 8px' }}
+                >
+                  {t('player_offer.standard_wage_btn', 'Lương chuẩn')}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn btn-xs btn-outline"
@@ -280,7 +313,7 @@ export const RenewContractModal: React.FC<RenewContractModalProps> = ({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={isLoading || proposedWage <= 0}
+              disabled={isLoading || proposedWage <= 0 || isBelowMinWage}
               style={{
                 minWidth: '160px',
                 display: 'inline-flex',

@@ -141,7 +141,7 @@ export const StaffDetailModal: React.FC<Props> = ({
     } catch (err: any) {
       setModalNotice({
         type: 'error',
-        message: err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
+        message: formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
       });
     } finally {
       setRenewingContract(false);
@@ -177,18 +177,20 @@ export const StaffDetailModal: React.FC<Props> = ({
       setDetail(data);
 
       if (data) {
-        setProposedWage(data.existingOffer?.proposed_wage || data.estimatedWage || 5000);
+        const nextRole = data.existingOffer?.role_offered || defaultOfferRole(data.staffType);
+        const roleWage = data.roleWages?.[nextRole]?.recommendedWage ?? data.estimatedWage ?? 5000;
+        setRoleOffered(nextRole);
+        setProposedWage(data.existingOffer?.proposed_wage || roleWage);
         setContractYears(data.existingOffer?.contract_years || 2);
         setSigningBonus(data.existingOffer?.signing_bonus || 0);
         const suggestedCompensation = data.currentContract?.club
-          ? Math.round((data.currentContract.salary || data.estimatedWage || 5000) * 12)
+          ? Math.round((data.currentContract.salary || roleWage) * 12)
           : 0;
         setCompensationFee(
           data.existingOffer?.compensation_fee !== undefined
             ? data.existingOffer.compensation_fee
             : suggestedCompensation,
         );
-        setRoleOffered(data.existingOffer?.role_offered || defaultOfferRole(data.staffType));
       }
     } catch (err: any) {
       console.error('Failed to load staff detail:', err);
@@ -265,9 +267,29 @@ export const StaffDetailModal: React.FC<Props> = ({
     );
   };
 
+  const handleRoleOfferedChange = (nextRole: string) => {
+    setRoleOffered(nextRole);
+    if (!detail?.existingOffer && detail?.roleWages?.[nextRole]) {
+      setProposedWage(detail.roleWages[nextRole].recommendedWage);
+    }
+  };
+
   const handleSubmitOffer = async () => {
     if (!currentClubId) {
       setOfferError(t('staff.need_club_to_hire', 'Bạn cần quản lý một CLB để gửi đề nghị tuyển mộ'));
+      return;
+    }
+    const roleValuation = detail?.roleWages?.[roleOffered];
+    const minRoleWage = roleValuation?.minAcceptableWage ?? detail?.minAcceptableWage ?? null;
+    const recRoleWage = roleValuation?.recommendedWage ?? detail?.estimatedWage ?? proposedWage;
+    if (minRoleWage && proposedWage < minRoleWage) {
+      setOfferError(
+        t('staff.wage_too_low', {
+          proposed: proposedWage.toLocaleString(),
+          minWage: minRoleWage.toLocaleString(),
+          recommendedWage: recRoleWage.toLocaleString(),
+        }),
+      );
       return;
     }
     try {
@@ -576,7 +598,7 @@ export const StaffDetailModal: React.FC<Props> = ({
                       setContractYears={setContractYears}
                       setSigningBonus={setSigningBonus}
                       setCompensationFee={setCompensationFee}
-                      setRoleOffered={setRoleOffered}
+                      setRoleOffered={handleRoleOfferedChange}
                       handleSubmitOffer={handleSubmitOffer}
                       onOpenCancelConfirm={() => setShowCancelConfirm(true)}
                     />
@@ -629,7 +651,9 @@ export const StaffDetailModal: React.FC<Props> = ({
           onClose={() => setShowRenewModal(false)}
           title={t('contract.renew_staff_title', 'Gia Hạn Hợp Đồng Nhân Sự')}
           name={staff.name}
-          currentWage={detail?.currentContract?.weekly_wage || detail?.currentContract?.salary || staff.wage || 5000}
+          currentWage={detail?.currentContract?.weekly_wage || detail?.currentContract?.salary || staff.wage || detail?.estimatedWage || 5000}
+          suggestedWage={detail?.wageValuation?.recommendedWage ?? detail?.estimatedWage ?? null}
+          minAcceptableWage={detail?.wageValuation?.minAcceptableWage ?? detail?.minAcceptableWage ?? null}
           currentEndSeason={detail?.currentContract?.end_season_id || detail?.currentContract?.current_season || 1}
           isLoading={renewingContract}
           onConfirm={handleRenewStaffContract}

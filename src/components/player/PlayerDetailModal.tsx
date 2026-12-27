@@ -282,6 +282,24 @@ export const PlayerDetailModal: React.FC<Props> = ({
     }
   }, [player, currentClubId, isEligibleForOffer, isFreeAgent]);
 
+  const fallbackMarketVal = Number(
+    player.market_value ||
+    (player as any).player_financial_data?.market_value ||
+    (detail as any)?.market_value ||
+    2500000
+  );
+  const suggestedWage = Number(
+    detail?.estimated_wage ||
+    Math.round(Math.max(1000, fallbackMarketVal * 0.005))
+  );
+  const minAcceptableWage = detail?.min_acceptable_wage != null ? Number(detail.min_acceptable_wage) : null;
+
+  useEffect(() => {
+    if (!existingOffer && !loadingOffer && detail?.estimated_wage && detail.estimated_wage > 0) {
+      setProposedWage(Number(detail.estimated_wage));
+    }
+  }, [detail?.estimated_wage, existingOffer, loadingOffer]);
+
   const handleOpenCancelConfirm = () => {
     setOfferError('');
     setConfirmCancelModal(true);
@@ -365,6 +383,16 @@ export const PlayerDetailModal: React.FC<Props> = ({
     }
     const targetPlayerId = (player as any).playerId || player.id;
     const targetClubId = (player as any).currentClub?.id || player.club_id || (player as any).club?.id;
+    if (!isLoan && minAcceptableWage && proposedWage < minAcceptableWage) {
+      setOfferError(
+        t('player_offer.wage_too_low', {
+          proposed: proposedWage.toLocaleString(),
+          minWage: minAcceptableWage.toLocaleString(),
+          recommendedWage: suggestedWage.toLocaleString(),
+        }),
+      );
+      return;
+    }
     if (!targetClubId && !isFreeAgent) {
       setOfferError(t('player_modal.unknown_owner_club', 'Không xác định được CLB chủ quản của cầu thủ.'));
       return;
@@ -444,7 +472,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
     } catch (err: any) {
       setModalNotice({
         type: 'error',
-        message: err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
+        message: formatSquadLimitError(err, t) || err.response?.data?.message || err.message || t('contract.renew_failed', 'Gia hạn hợp đồng thất bại.'),
       });
     } finally {
       setRenewingContract(false);
@@ -1056,6 +1084,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
                       setOfferAmount={setOfferAmount}
                       proposedWage={proposedWage}
                       setProposedWage={setProposedWage}
+                      suggestedWage={suggestedWage}
+                      minAcceptableWage={minAcceptableWage}
                       contractYears={contractYears}
                       setContractYears={setContractYears}
                       offerSubmitting={offerSubmitting}
@@ -1130,7 +1160,9 @@ export const PlayerDetailModal: React.FC<Props> = ({
           onClose={() => setShowRenewModal(false)}
           title={t('contract.renew_player_title', 'Gia Hạn Hợp Đồng Cầu Thủ')}
           name={`${player.first_name || ''} ${player.last_name || ''}`.trim() || player.name || 'Cầu thủ'}
-          currentWage={detail?.contract?.weekly_wage || detail?.contract?.salary || (player.contract?.salary ? Number(player.contract.salary) : 5000)}
+          currentWage={detail?.contract?.weekly_wage || detail?.contract?.salary || (player.contract?.salary ? Number(player.contract.salary) : suggestedWage)}
+          suggestedWage={detail?.estimated_wage ?? null}
+          minAcceptableWage={detail?.min_acceptable_wage ?? null}
           currentEndSeason={detail?.contract?.end_season_id || detail?.contract?.current_season || 1}
           isLoading={renewingContract}
           onConfirm={handleRenewContract}

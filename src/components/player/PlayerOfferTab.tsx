@@ -48,6 +48,8 @@ interface Props {
   setOfferAmount: (val: number) => void;
   proposedWage: number;
   setProposedWage: (val: number) => void;
+  suggestedWage: number;
+  minAcceptableWage?: number | null;
   contractYears: number;
   setContractYears: (val: number) => void;
   offerSubmitting: boolean;
@@ -73,6 +75,8 @@ export const PlayerOfferTab: React.FC<Props> = ({
   setOfferAmount,
   proposedWage,
   setProposedWage,
+  suggestedWage,
+  minAcceptableWage,
   contractYears,
   setContractYears,
   offerSubmitting,
@@ -496,7 +500,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
                             {t('player_offer.wage_label', 'Mức lương đề nghị (€/tuần):')}
                           </label>
                           <span style={{ fontSize: '0.78rem', color: 'var(--game-muted)' }}>
-                            {t('player_offer.suggested_wage', 'Lương đề xuất:')} <strong>{formatCompactCurrency(Math.round(Number((player as any).asking_price || player.market_value || 2500000) * 0.005))}</strong>
+                            {t('player_offer.suggested_wage', 'Lương đề xuất:')} <strong>{formatCompactCurrency(suggestedWage)}</strong>{!isLoan && minAcceptableWage ? (<> · <span style={{ color: proposedWage < minAcceptableWage ? 'var(--game-danger)' : 'var(--game-muted)', fontWeight: proposedWage < minAcceptableWage ? 700 : 500 }}>{t('player_offer.min_wage_short', 'Tối thiểu:')} <strong>{formatCompactCurrency(minAcceptableWage)}</strong></span></>) : null}
                           </span>
                         </div>
 
@@ -515,7 +519,7 @@ export const PlayerOfferTab: React.FC<Props> = ({
                           <button
                             type="button"
                             className="btn btn-xs btn-outline"
-                            onClick={() => setProposedWage(Math.round(Number((player as any).asking_price || player.market_value || 2500000) * 0.005))}
+                            onClick={() => setProposedWage(suggestedWage)}
                           >
                             {t('player_offer.standard_wage_btn', 'Lương chuẩn')}
                           </button>
