@@ -36,7 +36,7 @@ export const MatchCenterView: React.FC<Props> = ({ club, timeline, matches: init
     const current = ++request.current;
     setLoading(true); setError(false);
     try {
-      const data = await matchesApi.getMatches(1, 500, clubId, undefined, seasonId);
+      const data = await matchesApi.getMatches(1, 100, clubId, undefined, seasonId);
       if (current === request.current) setMatchList(data.items || (Array.isArray(data) ? data : []));
     } catch { if (current === request.current) setError(true); }
     finally { if (current === request.current) setLoading(false); }
