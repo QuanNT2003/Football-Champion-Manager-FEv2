@@ -156,12 +156,20 @@ export interface CompetitionTransferItem {
   toClub: CompetitionTransferClubBrief | null;
 }
 
+export interface CompetitionPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface CompetitionTransfersResponse {
   competitionId: string;
   seasonId?: string | null;
   seasonNumber: number;
   totalFee: number;
   count: number;
+  pagination?: CompetitionPagination;
   items: CompetitionTransferItem[];
 }
 
@@ -191,6 +199,7 @@ export interface CompetitionManagersResponse {
   seasonId?: string | null;
   seasonNumber: number;
   summary: { appointed: number; sacked: number; departed: number };
+  pagination?: CompetitionPagination;
   events: CompetitionManagerEvent[];
 }
 
@@ -201,20 +210,39 @@ export const competitionsApi = {
     return request<CompetitionsMenuResponse>(url);
   },
 
-  getTransfers: (competitionId: string, countryId?: string, groupId?: string) => {
+  getTransfers: (
+    competitionId: string,
+    countryId?: string,
+    groupId?: string,
+    options?: { page?: number; limit?: number; type?: string; sort?: string },
+  ) => {
     let url = `/competitions/${competitionId}/transfers`;
     const params: string[] = [];
     if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
     if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
+    if (options?.page) params.push(`page=${encodeURIComponent(String(options.page))}`);
+    if (options?.limit) params.push(`limit=${encodeURIComponent(String(options.limit))}`);
+    if (options?.type && options.type !== 'ALL') params.push(`type=${encodeURIComponent(options.type)}`);
+    if (options?.sort && options.sort !== 'LATEST') params.push(`sort=${encodeURIComponent(options.sort)}`);
     if (params.length > 0) url += `?${params.join('&')}`;
     return request<CompetitionTransfersResponse>(url);
   },
 
-  getManagers: (competitionId: string, countryId?: string, groupId?: string) => {
+  getManagers: (
+    competitionId: string,
+    countryId?: string,
+    groupId?: string,
+    options?: { page?: number; limit?: number; eventType?: string },
+  ) => {
     let url = `/competitions/${competitionId}/managers`;
     const params: string[] = [];
     if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
     if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
+    if (options?.page) params.push(`page=${encodeURIComponent(String(options.page))}`);
+    if (options?.limit) params.push(`limit=${encodeURIComponent(String(options.limit))}`);
+    if (options?.eventType && options.eventType !== 'ALL') {
+      params.push(`eventType=${encodeURIComponent(options.eventType)}`);
+    }
     if (params.length > 0) url += `?${params.join('&')}`;
     return request<CompetitionManagersResponse>(url);
   },
