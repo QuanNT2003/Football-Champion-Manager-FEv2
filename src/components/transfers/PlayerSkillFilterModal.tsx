@@ -6,17 +6,13 @@ import {
   RotateCcw,
   Check,
   Search,
-  Shield,
   Zap,
-  Target,
-  Brain,
-  Activity,
   Trash2,
-  Plus,
   Globe,
-  DollarSign,
   UserCheck,
   Sparkles,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { FilterOptionsResponse } from '../../services/transfers.service';
 
@@ -145,6 +141,76 @@ const DEFAULT_ATTRIBUTES = [
   { id: '40', code: 'COM', name: 'Communication', category: 'GOALKEEPING' },
 ];
 
+const PITCH_POSITION_GROUPS: Record<'GK' | 'DEF' | 'MID' | 'ATT', string[]> = {
+  GK: ['GK'],
+  DEF: ['LB', 'CB', 'RB', 'SW', 'LWB', 'RWB'],
+  MID: ['DM', 'LM', 'CM', 'RM', 'LAM', 'AM', 'RAM'],
+  ATT: ['LW', 'ST', 'SS', 'RW'],
+};
+
+const PITCH_POSITIONS: Array<{
+  code: string;
+  x: number;
+  y: number;
+  group: 'GK' | 'DEF' | 'MID' | 'ATT';
+}> = [
+  // Attack (FWD)
+  { code: 'ST', x: 50, y: 8, group: 'ATT' },
+  { code: 'LW', x: 16, y: 15, group: 'ATT' },
+  { code: 'SS', x: 50, y: 20, group: 'ATT' },
+  { code: 'RW', x: 84, y: 15, group: 'ATT' },
+  // Attacking Midfield
+  { code: 'LAM', x: 20, y: 32, group: 'MID' },
+  { code: 'AM', x: 50, y: 32, group: 'MID' },
+  { code: 'RAM', x: 80, y: 32, group: 'MID' },
+  // Central Midfield
+  { code: 'LM', x: 16, y: 46, group: 'MID' },
+  { code: 'CM', x: 50, y: 46, group: 'MID' },
+  { code: 'RM', x: 84, y: 46, group: 'MID' },
+  // Defensive Midfield & Wingbacks
+  { code: 'LWB', x: 16, y: 61, group: 'DEF' },
+  { code: 'DM', x: 50, y: 60, group: 'MID' },
+  { code: 'RWB', x: 84, y: 61, group: 'DEF' },
+  // Defense
+  { code: 'LB', x: 18, y: 76, group: 'DEF' },
+  { code: 'CB', x: 50, y: 73, group: 'DEF' },
+  { code: 'RB', x: 82, y: 76, group: 'DEF' },
+  { code: 'SW', x: 50, y: 84, group: 'DEF' },
+  // Goalkeeper
+  { code: 'GK', x: 50, y: 94, group: 'GK' },
+];
+
+const PITCH_POSITION_ALIASES: Record<string, string> = {
+  CAM: 'AM',
+  CDM: 'DM',
+  CF: 'SS',
+};
+
+const PITCH_GROUP_COLORS: Record<'GK' | 'DEF' | 'MID' | 'ATT', { border: string; bg: string; color: string }> = {
+  GK: { border: 'var(--game-gold-line)', bg: 'var(--game-gold-soft)', color: 'var(--game-gold)' },
+  DEF: { border: 'var(--game-info-line)', bg: 'var(--game-info-soft)', color: 'var(--game-info)' },
+  MID: { border: 'var(--game-green-line)', bg: 'var(--game-accent-soft)', color: 'var(--game-success)' },
+  ATT: { border: 'var(--game-danger-line)', bg: 'var(--game-danger-soft)', color: 'var(--game-danger)' },
+};
+
+function parsePositionSelection(raw?: string): string[] {
+  if (!raw || raw === 'ALL') return [];
+  const validCodes = new Set(PITCH_POSITIONS.map((p) => p.code));
+  const out = new Set<string>();
+  for (const rawToken of raw.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)) {
+    if (rawToken === 'ALL') continue;
+    const token = PITCH_POSITION_ALIASES[rawToken] ?? rawToken;
+    if (token === 'FWD') {
+      PITCH_POSITION_GROUPS.ATT.forEach((c) => out.add(c));
+    } else if (token in PITCH_POSITION_GROUPS) {
+      PITCH_POSITION_GROUPS[token as keyof typeof PITCH_POSITION_GROUPS].forEach((c) => out.add(c));
+    } else if (validCodes.has(token)) {
+      out.add(token);
+    }
+  }
+  return Array.from(out);
+}
+
 export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   isOpen,
   onClose,
@@ -161,7 +227,8 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
 
   // Filter States
   const [status, setStatus] = useState<'ALL' | 'FREE' | 'LOAN' | 'TRANSFER'>(currentValues.status || 'ALL');
-  const [position, setPosition] = useState<string>(currentValues.position || '');
+  const [selectedPositions, setSelectedPositions] = useState<string[]>(() => parsePositionSelection(currentValues.position));
+  const [isExpanded, setIsExpanded] = useState(false);
   const [minAge, setMinAge] = useState<number | undefined>(currentValues.minAge);
   const [maxAge, setMaxAge] = useState<number | undefined>(currentValues.maxAge);
   const [minPrice, setMinPrice] = useState<number | undefined>(currentValues.minPrice);
@@ -183,7 +250,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setStatus(currentValues.status || 'ALL');
-      setPosition(currentValues.position || '');
+      setSelectedPositions(parsePositionSelection(currentValues.position));
       setMinAge(currentValues.minAge);
       setMaxAge(currentValues.maxAge);
       setMinPrice(currentValues.minPrice);
@@ -197,6 +264,23 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
       setIsCountryDropdownOpen(false);
     }
   }, [isOpen, currentValues, currentStyleId]);
+
+  const togglePosition = (code: string) => {
+    setSelectedPositions((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code],
+    );
+  };
+
+  const togglePositionGroup = (groupKey: 'GK' | 'DEF' | 'MID' | 'ATT') => {
+    const groupCodes = PITCH_POSITION_GROUPS[groupKey];
+    setSelectedPositions((prev) => {
+      const allSelected = groupCodes.every((c) => prev.includes(c));
+      if (allSelected) {
+        return prev.filter((c) => !groupCodes.includes(c));
+      }
+      return Array.from(new Set([...prev, ...groupCodes]));
+    });
+  };
 
   // Handle click outside country dropdown
   useEffect(() => {
@@ -249,7 +333,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   const activeCount = useMemo(() => {
     let count = 0;
     if (status && status !== 'ALL') count++;
-    if (position) count++;
+    if (selectedPositions.length > 0) count++;
     if (minAge !== undefined || maxAge !== undefined) count++;
     if (minPrice !== undefined || maxPrice !== undefined) count++;
     if (nationalityId) count++;
@@ -259,7 +343,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
     }
     if (resolvedStyleOptions.length > 0 && styleId) count++;
     return count;
-  }, [status, position, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes, resolvedStyleOptions, styleId]);
+  }, [status, selectedPositions, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes, resolvedStyleOptions, styleId]);
 
   if (!isOpen) return null;
 
@@ -289,7 +373,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
 
   const handleReset = () => {
     setStatus('ALL');
-    setPosition('');
+    setSelectedPositions([]);
     setMinAge(undefined);
     setMaxAge(undefined);
     setMinPrice(undefined);
@@ -308,7 +392,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
     onStyleApply?.(styleId);
     onApply({
       status,
-      position,
+      position: selectedPositions.join(','),
       minAge,
       maxAge,
       minPrice,
@@ -356,21 +440,35 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
         style={{
-          maxWidth: '880px',
-          width: '95%',
-          maxHeight: '88vh',
+          maxWidth: isExpanded ? '98vw' : '1240px',
+          width: isExpanded ? '98vw' : '96vw',
+          maxHeight: isExpanded ? '96vh' : '91vh',
           display: 'flex',
           flexDirection: 'column',
           padding: 0,
           overflow: 'hidden',
           borderRadius: '16px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
           border: '1px solid var(--game-line-strong)',
           background: 'var(--game-surface)',
           fontFamily: 'var(--font-body, -apple-system, sans-serif)',
           animation: 'scaleUp 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: 'max-width 0.2s ease, width 0.2s ease, max-height 0.2s ease',
         }}
       >
+        <style>{`
+          .fc-filter-split-body {
+            display: grid;
+            grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+          }
+          @media (max-width: 920px) {
+            .fc-filter-split-body {
+              grid-template-columns: 1fr;
+            }
+          }
+        `}</style>
         {/* 1. Header Modal - Daylight Stadium Theme */}
         <div
           style={{
@@ -425,183 +523,414 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="cursor-pointer"
-            style={{
-              background: 'var(--game-raised)',
-              border: '1px solid var(--game-line)',
-              borderRadius: '8px',
-              width: 32,
-              height: 32,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--game-muted)',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--game-danger-soft)';
-              e.currentTarget.style.borderColor = 'var(--game-danger-line)';
-              e.currentTarget.style.color = 'var(--game-danger)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'var(--game-raised)';
-              e.currentTarget.style.borderColor = 'var(--game-line)';
-              e.currentTarget.style.color = 'var(--game-muted)';
-            }}
-          >
-            <X size={17} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className="cursor-pointer"
+              title={isExpanded ? t('common.collapse', 'Thu gọn') : t('common.expand', 'Mở rộng')}
+              style={{
+                background: 'var(--game-raised)',
+                border: '1px solid var(--game-line)',
+                borderRadius: '8px',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--game-muted)',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'var(--game-accent-soft)';
+                e.currentTarget.style.borderColor = 'var(--game-green-line)';
+                e.currentTarget.style.color = 'var(--game-accent)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'var(--game-raised)';
+                e.currentTarget.style.borderColor = 'var(--game-line)';
+                e.currentTarget.style.color = 'var(--game-muted)';
+              }}
+            >
+              {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="cursor-pointer"
+              style={{
+                background: 'var(--game-raised)',
+                border: '1px solid var(--game-line)',
+                borderRadius: '8px',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--game-muted)',
+                transition: 'all 0.15s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'var(--game-danger-soft)';
+                e.currentTarget.style.borderColor = 'var(--game-danger-line)';
+                e.currentTarget.style.color = 'var(--game-danger)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'var(--game-raised)';
+                e.currentTarget.style.borderColor = 'var(--game-line)';
+                e.currentTarget.style.color = 'var(--game-muted)';
+              }}
+            >
+              <X size={17} />
+            </button>
+          </div>
         </div>
 
-        {/* 2. Body Cuộn Duy Nhất (Single Clean Daylight View) */}
+        {/* 2. Body 2 Cột: Trái = Sa Bàn Vị Trí (Chọn Nhiều), Phải = Các Tiêu Chí Còn Lại */}
         <div
+          className="fc-filter-split-body"
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '1.4rem 1.75rem',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1.25rem',
+            padding: '1.35rem 1.6rem',
             background: 'var(--game-input)',
           }}
         >
-          {/* SECTION 1: TÌNH TRẠNG & VỊ TRÍ THI ĐẤU */}
+          {/* CỘT TRÁI: SA BÀN VỊ TRÍ (TACTICAL PITCH MULTI-SELECT) */}
           <div
             style={{
               background: 'var(--game-surface)',
-              borderRadius: '12px',
-              padding: '1.2rem',
+              borderRadius: '14px',
+              padding: '1.15rem',
               border: '1px solid var(--game-line)',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+              position: 'sticky',
+              top: 0,
             }}
           >
-            <div style={{ fontSize: '0.88rem', fontWeight: 800, fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)', color: 'var(--game-ink)', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <div style={{ width: 26, height: 26, borderRadius: '6px', background: 'var(--game-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--game-accent)' }}>
-                <UserCheck size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.8rem' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 800, fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)', color: 'var(--game-ink)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ width: 26, height: 26, borderRadius: '6px', background: 'var(--game-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--game-accent)' }}>
+                  <UserCheck size={15} />
+                </div>
+                <span>{t('skill_modal.position_label', 'Vị Trí Thi Đấu')}</span>
               </div>
-              <span>{t('skill_modal.section_status_position', '1. Tình Trạng & Vị Trí Thi Đấu')}</span>
+              {selectedPositions.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPositions([])}
+                  style={{
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--game-danger-line)',
+                    background: 'var(--game-danger-soft)',
+                    color: 'var(--game-danger)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {selectedPositions.length} · ✕
+                </button>
+              ) : (
+                <span
+                  style={{
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    background: 'var(--game-raised)',
+                    color: 'var(--game-muted)',
+                    border: '1px solid var(--game-line)',
+                  }}
+                >
+                  {t('common.all_positions', 'Tất cả vị trí')}
+                </span>
+              )}
             </div>
 
-            {/* Status Pills */}
-            <div style={{ marginBottom: '1.1rem', display: hideStatus ? 'none' : undefined }}>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--game-muted)', display: 'block', marginBottom: '0.45rem' }}>
-                {t('skill_modal.status_label', 'Tình trạng chuyển nhượng')}:
-              </label>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                {[
-                  { value: 'ALL', label: t('common.all_statuses', 'Tất cả trạng thái'), activeBg: 'var(--game-raised)', activeBorder: 'var(--game-line-active)', activeColor: 'var(--game-ink)' },
-                  { value: 'FREE', label: `🟢 ${t('transfers.status_free', 'Tự do (Free Agent)')}`, activeBg: 'var(--game-accent-soft)', activeBorder: 'var(--game-success)', activeColor: 'var(--game-accent)' },
-                  { value: 'LOAN', label: `🟡 ${t('transfers.status_loan', 'Cho mượn (Loan)')}`, activeBg: 'var(--game-gold-soft)', activeBorder: 'var(--game-gold)', activeColor: 'var(--game-gold)' },
-                  { value: 'TRANSFER', label: `🔵 ${t('market.status_transfer', 'Niêm yết bán (Transfer)')}`, activeBg: 'var(--game-info-soft)', activeBorder: 'var(--game-info)', activeColor: 'var(--game-info)' },
-                ].map((st) => {
-                  const isSelected = status === st.value;
-                  return (
-                    <button
-                      key={st.value}
-                      type="button"
-                      onClick={() => setStatus(st.value as any)}
-                      style={{
-                        padding: '0.45rem 0.9rem',
-                        borderRadius: '8px',
-                        fontSize: '0.82rem',
-                        fontWeight: 700,
-                        border: isSelected ? `2px solid ${st.activeBorder}` : '1px solid var(--game-line-strong)',
-                        background: isSelected ? st.activeBg : 'var(--game-surface)',
-                        color: isSelected ? st.activeColor : 'var(--game-text)',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                        boxShadow: isSelected ? '0 2px 4px rgba(0, 0, 0, 0.06)' : 'none',
-                      }}
-                    >
-                      {st.label}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Quick-toggle position line buttons */}
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+              <button
+                type="button"
+                onClick={() => setSelectedPositions([])}
+                style={{
+                  padding: '0.3rem 0.6rem',
+                  borderRadius: '7px',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  border: selectedPositions.length === 0 ? '1.5px solid var(--game-ink)' : '1px solid var(--game-line)',
+                  background: selectedPositions.length === 0 ? 'var(--game-raised)' : 'var(--game-surface)',
+                  color: selectedPositions.length === 0 ? 'var(--game-ink)' : 'var(--game-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                {t('common.all', 'Tất cả')}
+              </button>
+              {(['GK', 'DEF', 'MID', 'ATT'] as const).map((groupKey) => {
+                const groupCodes = PITCH_POSITION_GROUPS[groupKey];
+                const allActive = groupCodes.every((c) => selectedPositions.includes(c));
+                const someActive = groupCodes.some((c) => selectedPositions.includes(c));
+                const theme = PITCH_GROUP_COLORS[groupKey];
+                return (
+                  <button
+                    key={groupKey}
+                    type="button"
+                    onClick={() => togglePositionGroup(groupKey)}
+                    style={{
+                      padding: '0.3rem 0.6rem',
+                      borderRadius: '7px',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)',
+                      border: allActive || someActive ? `1.5px solid ${theme.color}` : `1px solid ${theme.border}`,
+                      background: allActive ? theme.bg : 'var(--game-surface)',
+                      color: allActive || someActive ? theme.color : 'var(--game-text)',
+                      cursor: 'pointer',
+                      transition: 'all 0.14s ease',
+                    }}
+                  >
+                    {groupKey}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Position Selector */}
-            <div>
-              <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--game-muted)', display: 'block', marginBottom: '0.45rem' }}>
-                {t('skill_modal.position_label', 'Vị trí thi đấu')}:
-              </label>
+            {/* Interactive Tactical Football Pitch */}
+            <div
+              style={{
+                position: 'relative',
+                width: '100%',
+                aspectRatio: '3 / 4.35',
+                minHeight: '475px',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                border: '1.5px solid rgba(74, 222, 128, 0.25)',
+                background:
+                  'repeating-linear-gradient(180deg, rgba(22, 101, 52, 0.42) 0px, rgba(22, 101, 52, 0.42) 38px, rgba(20, 83, 45, 0.56) 38px, rgba(20, 83, 45, 0.56) 76px)',
+                boxShadow: 'inset 0 0 24px rgba(0, 0, 0, 0.35)',
+              }}
+            >
+              {/* Pitch SVG Markings */}
+              <svg
+                viewBox="0 0 300 400"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  pointerEvents: 'none',
+                }}
+              >
+                <g stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" fill="none">
+                  <rect x="12" y="12" width="276" height="376" rx="4" />
+                  <line x1="12" y1="200" x2="288" y2="200" />
+                  <circle cx="150" cy="200" r="36" />
+                  <circle cx="150" cy="200" r="2.5" fill="rgba(255,255,255,0.35)" />
+                  {/* Top Penalty Box */}
+                  <rect x="72" y="12" width="156" height="58" />
+                  <rect x="110" y="12" width="80" height="22" />
+                  <path d="M 118 70 A 38 38 0 0 0 182 70" />
+                  {/* Bottom Penalty Box */}
+                  <rect x="72" y="330" width="156" height="58" />
+                  <rect x="110" y="366" width="80" height="22" />
+                  <path d="M 118 330 A 38 38 0 0 1 182 330" />
+                </g>
+              </svg>
 
-              {/* Tuyến chính (Lines) */}
-              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
-                {[
-                  { code: '', label: t('common.all_positions', 'Tất cả vị trí'), color: 'var(--game-text)', bg: 'var(--game-raised)', border: 'var(--game-line-strong)' },
-                  { code: 'GK', label: t('pos.gk', 'Thủ môn (GK)'), color: 'var(--game-gold)', bg: 'var(--game-gold-soft)', border: 'var(--game-gold-line)' },
-                  { code: 'DEF', label: t('pos.def', 'Hậu vệ (DEF)'), color: 'var(--game-info)', bg: 'var(--game-info-soft)', border: 'var(--game-info-line)' },
-                  { code: 'MID', label: t('pos.mid', 'Tiền vệ (MID)'), color: 'var(--game-success)', bg: 'var(--game-accent-soft)', border: 'var(--game-green-line)' },
-                  { code: 'ATT', label: t('pos.att', 'Tiền đạo (ATT)'), color: 'var(--game-danger)', bg: 'var(--game-danger-soft)', border: 'var(--game-danger-line)' },
-                ].map((p) => {
-                  const isSelected = position === p.code;
-                  return (
-                    <button
-                      key={p.code}
-                      type="button"
-                      onClick={() => setPosition(p.code)}
-                      style={{
-                        padding: '0.4rem 0.8rem',
-                        borderRadius: '7px',
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        border: isSelected ? `2px solid ${p.color}` : `1px solid ${p.border || 'var(--game-line)'}`,
-                        background: isSelected ? p.bg : 'var(--game-surface)',
-                        color: isSelected ? p.color : 'var(--game-text)',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Vị trí chi tiết (Specific Roles) */}
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                {['CB', 'LB', 'RB', 'LWB', 'RWB', 'CDM', 'CM', 'CAM', 'LM', 'RM', 'LW', 'RW', 'ST'].map((posCode) => {
-                  const isSelected = position === posCode;
-                  return (
-                    <button
-                      key={posCode}
-                      type="button"
-                      onClick={() => setPosition(isSelected ? '' : posCode)}
-                      style={{
-                        padding: '0.3rem 0.65rem',
-                        borderRadius: '6px',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)',
-                        border: isSelected ? '1px solid var(--game-success)' : '1px solid var(--game-line-strong)',
-                        background: isSelected ? 'var(--game-green-strong)' : 'var(--game-surface)',
-                        color: isSelected ? 'var(--game-on-color)' : 'var(--game-muted)',
-                        cursor: 'pointer',
-                        transition: 'all 0.12s ease',
-                        boxShadow: isSelected ? '0 2px 4px rgba(22, 163, 74, 0.25)' : 'none',
-                      }}
-                    >
-                      {posCode}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Circular Multi-Select Position Nodes */}
+              {PITCH_POSITIONS.map((pos) => {
+                const isSelected = selectedPositions.includes(pos.code);
+                const theme = PITCH_GROUP_COLORS[pos.group];
+                return (
+                  <button
+                    key={pos.code}
+                    type="button"
+                    onClick={() => togglePosition(pos.code)}
+                    aria-pressed={isSelected}
+                    title={pos.code}
+                    style={{
+                      position: 'absolute',
+                      left: `${pos.x}%`,
+                      top: `${pos.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                      width: '41px',
+                      height: '41px',
+                      borderRadius: '50%',
+                      border: isSelected ? '2px solid #a3e635' : `1.5px solid ${theme.border}`,
+                      background: isSelected
+                        ? 'linear-gradient(135deg, #22c55e, #15803d)'
+                        : 'rgba(13, 24, 18, 0.82)',
+                      color: isSelected ? '#ffffff' : '#e2e8f0',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)',
+                      letterSpacing: '0.02em',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      boxShadow: isSelected
+                        ? '0 0 0 3px rgba(163, 230, 53, 0.28), 0 6px 14px rgba(0, 0, 0, 0.45)'
+                        : '0 3px 8px rgba(0, 0, 0, 0.35)',
+                      transition: 'all 0.14s ease',
+                      padding: 0,
+                    }}
+                  >
+                    <span>{pos.code}</span>
+                    {isSelected && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '-4px',
+                          right: '-4px',
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '50%',
+                          background: '#a3e635',
+                          color: '#052e16',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 1px 4px rgba(0,0,0,0.45)',
+                        }}
+                      >
+                        <Check size={11} strokeWidth={3} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {resolvedStyleOptions.length ? (
-              <div style={{ marginTop: '1rem', maxWidth: '460px', padding: '0.85rem 1rem', border: '1px solid var(--game-line)', borderRadius: '10px', background: 'var(--game-raised)' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.45rem', color: 'var(--game-muted)', fontSize: '0.78rem', fontWeight: 700 }}>
-                  <Sparkles size={14} color="var(--game-accent)" />{t('scouting.playStyle')}
-                </label>
-                <select value={styleId} onChange={event => setStyleId(event.target.value)} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', border: '1px solid var(--game-line-strong)', borderRadius: '7px', padding: '0.65rem 0.75rem', background: 'var(--game-surface)', color: 'var(--game-ink)', font: 'inherit', fontSize: '0.82rem' }}>
-                  <option value="">{t('scouting.anyStyle')}</option>
-                  {resolvedStyleOptions.map(style => <option key={style.id} value={style.id}>{language === 'vi' ? style.name_vi : style.name}</option>)}
-                </select>
+
+            {/* Selected Positions Chip Summary */}
+            {selectedPositions.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.8rem' }}>
+                {selectedPositions.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => togglePosition(code)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      fontSize: '0.73rem',
+                      fontWeight: 800,
+                      fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)',
+                      background: 'var(--game-accent-soft)',
+                      border: '1px solid var(--game-green-line)',
+                      color: 'var(--game-accent)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span>{code}</span>
+                    <X size={11} />
+                  </button>
+                ))}
               </div>
-            ) : null}
+            )}
           </div>
+
+          {/* CỘT PHẢI: TẤT CẢ CÁC TIÊU CHÍ LỌC CÒN LẠI */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
+            {/* SECTION 1: TÌNH TRẠNG & PHONG CÁCH THI ĐẤU */}
+            {(!hideStatus || resolvedStyleOptions.length > 0) && (
+              <div
+                style={{
+                  background: 'var(--game-surface)',
+                  borderRadius: '12px',
+                  padding: '1.15rem',
+                  border: '1px solid var(--game-line)',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '1rem',
+                }}
+              >
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, fontFamily: 'var(--font-game, "Chakra Petch", sans-serif)', color: 'var(--game-ink)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ width: 26, height: 26, borderRadius: '6px', background: 'var(--game-accent-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--game-accent)' }}>
+                    <Sparkles size={15} />
+                  </div>
+                  <span>{t('skill_modal.section_status_style', '1. Tình Trạng & Phong Cách Thi Đấu')}</span>
+                </div>
+
+                {/* Status Pills */}
+                {!hideStatus && (
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--game-muted)', display: 'block', marginBottom: '0.45rem' }}>
+                      {t('skill_modal.status_label', 'Tình trạng chuyển nhượng')}:
+                    </label>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      {[
+                        { value: 'ALL', label: t('common.all_statuses', 'Tất cả trạng thái'), activeBg: 'var(--game-raised)', activeBorder: 'var(--game-line-active)', activeColor: 'var(--game-ink)' },
+                        { value: 'FREE', label: `🟢 ${t('transfers.status_free', 'Tự do (Free Agent)')}`, activeBg: 'var(--game-accent-soft)', activeBorder: 'var(--game-success)', activeColor: 'var(--game-accent)' },
+                        { value: 'LOAN', label: `🟡 ${t('transfers.status_loan', 'Cho mượn (Loan)')}`, activeBg: 'var(--game-gold-soft)', activeBorder: 'var(--game-gold)', activeColor: 'var(--game-gold)' },
+                        { value: 'TRANSFER', label: `🔵 ${t('market.status_transfer', 'Niêm yết bán (Transfer)')}`, activeBg: 'var(--game-info-soft)', activeBorder: 'var(--game-info)', activeColor: 'var(--game-info)' },
+                      ].map((st) => {
+                        const isSelected = status === st.value;
+                        return (
+                          <button
+                            key={st.value}
+                            type="button"
+                            onClick={() => setStatus(st.value as any)}
+                            style={{
+                              padding: '0.42rem 0.85rem',
+                              borderRadius: '8px',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              border: isSelected ? `2px solid ${st.activeBorder}` : '1px solid var(--game-line-strong)',
+                              background: isSelected ? st.activeBg : 'var(--game-surface)',
+                              color: isSelected ? st.activeColor : 'var(--game-text)',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                              boxShadow: isSelected ? '0 2px 4px rgba(0, 0, 0, 0.06)' : 'none',
+                            }}
+                          >
+                            {st.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {resolvedStyleOptions.length > 0 && (
+                  <div style={{ maxWidth: '460px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem', color: 'var(--game-muted)', fontSize: '0.78rem', fontWeight: 700 }}>
+                      <Sparkles size={14} color="var(--game-accent)" />
+                      <span>{t('scouting.playStyle', 'Phong cách thi đấu')}:</span>
+                    </label>
+                    <select
+                      value={styleId}
+                      onChange={event => setStyleId(event.target.value)}
+                      style={{
+                        width: '100%',
+                        minWidth: 0,
+                        boxSizing: 'border-box',
+                        border: '1px solid var(--game-line-strong)',
+                        borderRadius: '8px',
+                        padding: '0.6rem 0.75rem',
+                        background: 'var(--game-raised)',
+                        color: 'var(--game-ink)',
+                        font: 'inherit',
+                        fontSize: '0.82rem',
+                      }}
+                    >
+                      <option value="">{t('scouting.anyStyle', 'Bất kỳ phong cách')}</option>
+                      {resolvedStyleOptions.map(style => (
+                        <option key={style.id} value={style.id}>
+                          {language === 'vi' ? style.name_vi : style.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
 
           {/* SECTION 2: QUỐC GIA & THÔNG SỐ CƠ BẢN (TUỔI, OVR, GIÁ) */}
           <div
@@ -1115,6 +1444,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
                 })}
               </div>
             )}
+          </div>
           </div>
         </div>
 
