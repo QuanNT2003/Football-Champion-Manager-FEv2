@@ -259,7 +259,7 @@ export function localizeCompetitionName(rawName: string | undefined | null, lang
   // 2. League 1..4 theo quốc gia (ví dụ "England League 1", "Vietnam League 2")
   const leagueMatch = trimmed.match(/^(.+?)\s+League\s+([1-4])$/i);
   if (leagueMatch) {
-    const nation = leagueMatch[1];
+    const nation = localizeSubTitle(leagueMatch[1], lang);
     const tier = leagueMatch[2];
     return isEn ? `${nation} League ${tier}` : `Giải VĐQG ${nation} - Hạng ${tier}`;
   }
@@ -276,17 +276,17 @@ export function localizeCompetitionName(rawName: string | undefined | null, lang
   }
   const superCupMatch = trimmed.match(/^(.+?)\s+Super\s+Cup$/i);
   if (superCupMatch) {
-    const nation = superCupMatch[1];
+    const nation = localizeSubTitle(superCupMatch[1], lang);
     return isEn ? `${nation} Super Cup` : `Siêu Cúp Quốc Gia ${nation}`;
   }
 
   // 4. U21 Cup / Cúp Trẻ U21
-  if (/^(?:Cúp Trẻ U21|National U21 Cup|Youth Cup)/i.test(trimmed)) {
+  if (/(?:Cúp Trẻ.*U21|National U21(?: Youth)? Cup|Youth Cup)/i.test(trimmed)) {
     return isEn ? 'National U21 Youth Cup' : 'Cúp Trẻ U21 Quốc Gia';
   }
   const u21Match = trimmed.match(/^(.+?)\s+U21\s+Cup$/i);
   if (u21Match) {
-    const nation = u21Match[1];
+    const nation = localizeSubTitle(u21Match[1], lang);
     return isEn ? `${nation} U21 Cup` : `Cúp Trẻ U21 ${nation}`;
   }
 
@@ -296,7 +296,7 @@ export function localizeCompetitionName(rawName: string | undefined | null, lang
   }
   const cupMatch = trimmed.match(/^(.+?)\s+Cup$/i);
   if (cupMatch && !trimmed.toLowerCase().includes('champions') && !trimmed.toLowerCase().includes('world')) {
-    const nation = cupMatch[1];
+    const nation = localizeSubTitle(cupMatch[1], lang);
     return isEn ? `${nation} Cup` : `Cúp Quốc Gia ${nation}`;
   }
 
@@ -321,12 +321,14 @@ export function localizeStatusLabel(rawStatus: string | undefined | null, lang: 
     return isEn ? `Rank ${r} • ${p} Points` : `Hạng ${r} • ${p} Điểm`;
   }
 
+  const stageLocalized = localizeStageName(trimmed, lang);
+  if (stageLocalized !== trimmed) return stageLocalized;
   return localizeRoundName(trimmed, lang);
 }
 
 /**
  * Tự động chuẩn hóa và dịch phụ đề giải đấu (Subtitle).
- * Ví dụ: "Vietnam" -> "Việt Nam", "Knockout" -> "Knockout"
+ * Ví dụ: "Vietnam" -> "Việt Nam", "Knockout" -> "Loại trực tiếp", "Knockout Stage" -> "Vòng Loại Trực Tiếp"
  */
 export function localizeSubTitle(rawSub: string | undefined | null, lang: Language): string {
   if (!rawSub) return '';
@@ -342,8 +344,13 @@ export function localizeSubTitle(rawSub: string | undefined | null, lang: Langua
   if (/^(?:Group Stage|Vòng bảng)$/i.test(trimmed)) {
     return isEn ? 'Group Stage' : 'Vòng bảng';
   }
+  if (/^(?:League Stage|Vòng League)$/i.test(trimmed)) {
+    return isEn ? 'League Stage' : 'Vòng League';
+  }
 
-  return trimmed;
+  const stageLocalized = localizeStageName(trimmed, lang);
+  if (stageLocalized !== trimmed) return stageLocalized;
+  return localizeRoundName(trimmed, lang);
 }
 
 /**

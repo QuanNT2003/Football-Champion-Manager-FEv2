@@ -3,11 +3,38 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, UserCog } from 'lucide-react';
 import {
   competitionsApi,
+  CompetitionManagerEvent,
   CompetitionManagersResponse,
 } from '../../services/competitions.service';
+import { StaffMarketItem } from '../../services/transfers.service';
 import { useTranslation } from '../../i18n';
 import { formatFinanceCash } from '../../utils/financeMoney';
 import { StaffAvatar } from '../common/StaffAvatar';
+import { StaffDetailModal } from '../staff/StaffDetailModal';
+
+function toStaffModalItem(ev: CompetitionManagerEvent): StaffMarketItem | null {
+  if (!ev.staff) return null;
+  return {
+    id: ev.staff.id,
+    name: ev.staff.name,
+    age: ev.staff.age,
+    staffType: 'COACH',
+    staff_type: 'COACH',
+    role: 'HEAD_COACH',
+    reputation: ev.staff.reputation ?? 1000,
+    coachingLicense: ev.staff.coachingLicense || 'A',
+    coaching_license: ev.staff.coachingLicense || 'A',
+    tacticalStyle: ev.staff.tacticalStyle || 'BALANCED',
+    tactical_style: ev.staff.tacticalStyle || 'BALANCED',
+    photoUrl: ev.staff.photo_url || undefined,
+    photo_url: ev.staff.photo_url || null,
+    nationality: ev.staff.country?.name || '',
+    country: ev.staff.country || null,
+    wage: Number(ev.salary) || 0,
+    club_id: ev.club?.id || null,
+    club_name: ev.club?.name || null,
+  } as unknown as StaffMarketItem;
+}
 
 const PAGE_SIZE = 20;
 
@@ -76,6 +103,7 @@ export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
   const [loading, setLoading] = useState(true);
   const [eventFilter, setEventFilter] = useState<'ALL' | 'APPOINTED' | 'SACKED' | 'DEPARTED'>('ALL');
   const [page, setPage] = useState(1);
+  const [selectedStaff, setSelectedStaff] = useState<StaffMarketItem | null>(null);
   const reqRef = useRef(0);
   const contextKey = `${competitionId}|${countryId ?? ''}|${groupId ?? ''}`;
   const prevContextRef = useRef(contextKey);
@@ -112,6 +140,10 @@ export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
   }, [competitionId, countryId, groupId, contextKey, page, eventFilter]);
 
   const events = data?.events ?? [];
+  const modalStaffList = useMemo(
+    () => events.map(toStaffModalItem).filter((s): s is StaffMarketItem => s !== null),
+    [events],
+  );
   const total = data?.pagination?.total ?? events.length;
   const currentPage = data?.pagination?.page ?? page;
   const totalPages = data?.pagination?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -248,8 +280,16 @@ export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
                       ? { bg: 'var(--game-danger-soft)', color: 'var(--game-danger)', label: t('standings.managers_sacked') }
                       : { bg: 'var(--game-raised)', color: 'var(--game-muted)', label: t('standings.managers_departed') };
 
+                  const modalStaff = toStaffModalItem(ev);
+
                   return (
-                    <tr key={ev.id}>
+                    <tr
+                      key={ev.id}
+                      onClick={() => {
+                        if (modalStaff) setSelectedStaff(modalStaff);
+                      }}
+                      style={{ cursor: modalStaff ? 'pointer' : 'default' }}
+                    >
                       <td className="td-center" style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--game-muted)', whiteSpace: 'nowrap' }}>
                         {t('standings.fixtures_day', { day: ev.seasonDay })}
                       </td>
@@ -274,7 +314,10 @@ export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
                         {ev.club ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             <span
-                              onClick={() => navigate(`/clubs/${ev.club!.id}`)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/clubs/${ev.club!.id}`);
+                              }}
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -423,6 +466,16 @@ export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
             </div>
           )}
         </>
+      )}
+
+      {selectedStaff && (
+        <StaffDetailModal
+          staff={selectedStaff}
+          staffList={modalStaffList}
+          currentClubId={currentClubId}
+          onClose={() => setSelectedStaff(null)}
+          onSelectStaff={(s) => setSelectedStaff(s)}
+        />
       )}
     </div>
   );

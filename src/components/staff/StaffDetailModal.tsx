@@ -243,10 +243,12 @@ export const StaffDetailModal: React.FC<Props> = ({
     }
   };
 
-  const formatMoney = (val: number) => {
-    if (val >= 1000000) return `€${(val / 1000000).toFixed(1)}M`;
-    if (val >= 1000) return `€${(val / 1000).toFixed(0)}K`;
-    return `€${val.toLocaleString()}`;
+  const formatMoney = (val?: number | null) => {
+    const num = Number(val ?? 0);
+    if (!Number.isFinite(num)) return '€0';
+    if (num >= 1000000) return `€${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `€${(num / 1000).toFixed(0)}K`;
+    return `€${num.toLocaleString()}`;
   };
 
   const renderStars = (reputation: number) => {
@@ -491,7 +493,7 @@ export const StaffDetailModal: React.FC<Props> = ({
               <div className="pm-info-row">
                 <span className="pm-label">{t('staff.current_wage_label', 'Lương hiện tại:')}</span>
                 <span className="pm-value pm-val-bold" style={{ color: 'var(--game-success)' }}>
-                  {formatMoney(staff.wage)} {t('staff.per_week', '/ tuần')}
+                  {formatMoney(detail?.currentContract?.salary ?? staff.wage)} {t('staff.per_week', '/ tuần')}
                 </span>
               </div>
             </div>

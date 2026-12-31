@@ -4,11 +4,36 @@ import { ArrowLeftRight, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-re
 import {
   competitionsApi,
   CompetitionTransferClubBrief,
+  CompetitionTransferItem,
   CompetitionTransfersResponse,
 } from '../../services/competitions.service';
 import { useTranslation } from '../../i18n';
 import { formatFinanceCash } from '../../utils/financeMoney';
 import { PositionBadge } from '../common/PositionBadge';
+import { PlayerAvatar } from '../common/PlayerAvatar';
+import { PlayerDetailModal } from '../player/PlayerDetailModal';
+import { Player } from '../../types';
+
+function toPlayerModalItem(item: CompetitionTransferItem): Player | null {
+  if (!item.player) return null;
+  const parts = item.player.name.trim().split(/\s+/);
+  const firstName = parts[0] || item.player.name;
+  const lastName = parts.slice(1).join(' ');
+  const targetClub = item.toClub || item.fromClub;
+  return {
+    id: item.player.id,
+    first_name: firstName,
+    last_name: lastName,
+    name: item.player.name,
+    age: item.player.age,
+    ovr: item.player.ovr,
+    position: item.player.position || undefined,
+    photo_url: item.player.photo_url || undefined,
+    current_club_id: targetClub?.id || null,
+    club_id: targetClub?.id || null,
+    club_name: targetClub?.name || undefined,
+  } as Player;
+}
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +70,7 @@ export const LeagueTransfersTab: React.FC<LeagueTransfersTabProps> = ({
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'PAID' | 'LOAN' | 'FREE'>('ALL');
   const [sortBy, setSortBy] = useState<'LATEST' | 'FEE'>('LATEST');
   const [page, setPage] = useState(1);
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
   const reqRef = useRef(0);
   const contextKey = `${competitionId}|${countryId ?? ''}|${groupId ?? ''}`;
   const prevContextRef = useRef(contextKey);
@@ -82,6 +108,10 @@ export const LeagueTransfersTab: React.FC<LeagueTransfersTabProps> = ({
   }, [competitionId, countryId, groupId, contextKey, page, typeFilter, sortBy]);
 
   const items = data?.items ?? [];
+  const modalPlayersList = useMemo(
+    () => items.map(toPlayerModalItem).filter((p): p is Player => p !== null),
+    [items],
+  );
   const total = data?.pagination?.total ?? items.length;
   const currentPage = data?.pagination?.page ?? page;
   const totalPages = data?.pagination?.totalPages ?? Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -289,29 +319,30 @@ export const LeagueTransfersTab: React.FC<LeagueTransfersTabProps> = ({
                     ? { bg: 'var(--game-info-soft)', color: 'var(--game-info)', label: t('standings.transfers_filter_paid', 'Mua đứt') }
                     : { bg: 'var(--game-accent-soft)', color: 'var(--game-accent)', label: t('standings.transfers_filter_free', 'Tự do') };
 
+                  const modalPlayer = toPlayerModalItem(item);
+
                   return (
-                    <tr key={item.id}>
+                    <tr
+                      key={item.id}
+                      onClick={() => {
+                        if (modalPlayer) setSelectedPlayer(modalPlayer);
+                      }}
+                      style={{ cursor: modalPlayer ? 'pointer' : 'default' }}
+                    >
                       <td className="td-center" style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--game-muted)', whiteSpace: 'nowrap' }}>
                         {t('standings.fixtures_day', { day: item.seasonDay })}
                       </td>
                       <td>
                         {item.player ? (
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <PlayerAvatar
+                              name={item.player.name}
+                              position={item.player.position || 'MID'}
+                              photoUrl={item.player.photo_url || undefined}
+                            />
                             {item.player.position && <PositionBadge position={item.player.position} />}
                             <span style={{ fontWeight: 800, color: 'var(--game-ink)', fontSize: '0.88rem' }}>
                               {item.player.name}
-                            </span>
-                            <span
-                              style={{
-                                fontSize: '0.73rem',
-                                fontWeight: 700,
-                                padding: '1px 6px',
-                                borderRadius: '6px',
-                                backgroundColor: 'var(--game-raised)',
-                                color: 'var(--game-muted)',
-                              }}
-                            >
-                              OVR {item.player.ovr} · {item.player.age}y
                             </span>
                           </div>
                         ) : (
@@ -450,6 +481,16 @@ export const LeagueTransfersTab: React.FC<LeagueTransfersTabProps> = ({
             </div>
           )}
         </>
+      )}
+
+      {selectedPlayer && (
+        <PlayerDetailModal
+          player={selectedPlayer}
+          playersList={modalPlayersList}
+          currentClubId={currentClubId}
+          onClose={() => setSelectedPlayer(null)}
+          onSelectPlayer={(p) => setSelectedPlayer(p)}
+        />
       )}
     </div>
   );

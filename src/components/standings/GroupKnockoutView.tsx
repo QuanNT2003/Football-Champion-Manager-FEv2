@@ -331,24 +331,6 @@ export const GroupKnockoutView: React.FC = () => {
               {t('standings.tab_fixtures', 'Lịch Đấu Vòng Này')}
             </button>
 
-            <button
-              type="button"
-              style={{
-                borderRadius: '8px',
-                padding: '7px 14px',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
-                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
-                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
-                transition: 'all 0.2s',
-              }}
-              onClick={() => setActiveTab('history')}
-            >
-              {t('standings.tab_history', 'Lịch Sử')}
-            </button>
-
             {!isYouth && (
               <button
                 type="button"
@@ -403,6 +385,24 @@ export const GroupKnockoutView: React.FC = () => {
               onClick={() => setActiveTab('stats')}
             >
               {t('standings.player_stats_tab', 'Thống Kê')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
             </button>
           </div>
         </div>

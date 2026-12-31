@@ -253,24 +253,6 @@ export const KnockoutCupView: React.FC = () => {
               type="button"
               style={{
                 borderRadius: '8px',
-                padding: '7px 14px',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
-                backgroundColor: activeTab === 'history' ? 'var(--game-gold-strong)' : 'transparent',
-                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
-                transition: 'all 0.2s',
-              }}
-              onClick={() => setActiveTab('history')}
-            >
-              {t('standings.tab_history', 'Lịch Sử')}
-            </button>
-
-            <button
-              type="button"
-              style={{
-                borderRadius: '8px',
                 padding: '7px 16px',
                 fontSize: '0.88rem',
                 fontWeight: 700,
@@ -301,6 +283,24 @@ export const KnockoutCupView: React.FC = () => {
               onClick={() => setActiveTab('stats')}
             >
               {t('standings.player_stats_tab', 'Vua Phá Lưới Cúp')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-gold-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
             </button>
           </div>
         </div>

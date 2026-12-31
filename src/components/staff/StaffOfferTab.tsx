@@ -174,16 +174,25 @@ export const StaffOfferTab: React.FC<Props> = ({
           {detail?.existingOffer ? t('staff.update_offer_title', 'Cập Nhật Lời Đề Nghị Tuyển Mộ') : t('staff.send_new_offer_title', 'Gửi Lời Đề Nghị Tuyển Mộ Mới')}
         </h4>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-          {/* Vai trò */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
-              {t('staff.role_assign_label', 'Vai trò bổ nhiệm')}
-            </label>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: '1rem 1.25rem',
+            alignItems: 'start',
+          }}
+        >
+          {/* Vai trò (full width khi có phí bồi thường để 4 ô còn lại chia 2x2 cân đối) */}
+          <div style={hasOwnerClub ? { gridColumn: '1 / -1' } : undefined}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '24px', marginBottom: '0.35rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
+                {t('staff.role_assign_label', 'Vai trò bổ nhiệm')}
+              </label>
+            </div>
             <select
               value={roleOffered}
               onChange={(e) => setRoleOffered(e.target.value)}
-              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', background: 'var(--game-surface)', fontWeight: 600 }}
+              style={{ width: '100%', height: '42px', boxSizing: 'border-box', padding: '0 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', background: 'var(--game-surface)', color: 'var(--game-ink)', fontWeight: 600 }}
             >
               <optgroup label={t('staff.optgroup_coaching', 'Ban Huấn Luyện Đội Một (First Team)')}>
                 <option value="HEAD_COACH">{t('staff.head_coach', 'HLV Trưởng')}</option>
@@ -212,7 +221,7 @@ export const StaffOfferTab: React.FC<Props> = ({
 
           {/* Lương tuần */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', gap: '0.35rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '24px', marginBottom: '0.35rem', gap: '0.35rem' }}>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
                 {t('staff.proposed_weekly_wage_label', 'Lương tuần đề xuất (€)')}
               </label>
@@ -220,7 +229,7 @@ export const StaffOfferTab: React.FC<Props> = ({
                 type="button"
                 className="btn btn-xs btn-outline"
                 onClick={() => setProposedWage(suggestedRoleWage)}
-                style={{ fontSize: '0.72rem', padding: '2px 7px' }}
+                style={{ fontSize: '0.7rem', padding: '1px 7px', lineHeight: 1.3, height: '22px' }}
               >
                 {t('player_offer.standard_wage_btn', 'Lương chuẩn')}
               </button>
@@ -230,9 +239,9 @@ export const StaffOfferTab: React.FC<Props> = ({
               step="500"
               value={proposedWage}
               onChange={(e) => setProposedWage(Number(e.target.value))}
-              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: `1px solid ${isBelowMinWage ? 'var(--game-danger)' : 'var(--game-line-strong)'}`, fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
+              style={{ width: '100%', height: '42px', boxSizing: 'border-box', padding: '0 0.75rem', borderRadius: '8px', border: `1px solid ${isBelowMinWage ? 'var(--game-danger)' : 'var(--game-line-strong)'}`, fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)', background: 'var(--game-surface)' }}
             />
-            <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.3rem', lineHeight: 1.4 }}>
               {t('staff.estimated_wage_label', 'Mức lương ước tính: {wage} / tuần').replace('{wage}', formatMoney(suggestedRoleWage))}
               {minRoleWage ? (
                 <> · <span style={{ color: isBelowMinWage ? 'var(--game-danger)' : 'var(--game-muted)', fontWeight: isBelowMinWage ? 700 : 500 }}>{t('staff.min_wage_label', 'Tối thiểu: {wage} / tuần').replace('{wage}', formatMoney(minRoleWage))}</span></>
@@ -242,13 +251,15 @@ export const StaffOfferTab: React.FC<Props> = ({
 
           {/* Hạn hợp đồng */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
-              {t('staff.contract_duration_label', 'Thời hạn hợp đồng')}
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '24px', marginBottom: '0.35rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
+                {t('staff.contract_duration_label', 'Thời hạn hợp đồng')}
+              </label>
+            </div>
             <select
               value={contractYears}
               onChange={(e) => setContractYears(Number(e.target.value))}
-              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', background: 'var(--game-surface)', fontWeight: 600 }}
+              style={{ width: '100%', height: '42px', boxSizing: 'border-box', padding: '0 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', background: 'var(--game-surface)', color: 'var(--game-ink)', fontWeight: 600 }}
             >
               <option value={1}>{t('staff.year_n', '{n} Năm').replace('{n}', '1')}</option>
               <option value={2}>{t('staff.year_n', '{n} Năm').replace('{n}', '2')}</option>
@@ -261,18 +272,20 @@ export const StaffOfferTab: React.FC<Props> = ({
           {/* Phí bồi thường cho CLB chủ quản (chỉ khi nhân sự đang có CLB) */}
           {hasOwnerClub && (
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
-                {t('staff.compensation_fee_label', 'Phí bồi thường cho CLB chủ quản (€)')}
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '24px', marginBottom: '0.35rem' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
+                  {t('staff.compensation_fee_label', 'Phí bồi thường cho CLB chủ quản (€)')}
+                </label>
+              </div>
               <input
                 type="number"
                 min="0"
                 step="5000"
                 value={compensationFee}
                 onChange={(e) => setCompensationFee(Math.max(0, Number(e.target.value) || 0))}
-                style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
+                style={{ width: '100%', height: '42px', boxSizing: 'border-box', padding: '0 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)', background: 'var(--game-surface)' }}
               />
-              <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.2rem' }}>
+              <div style={{ fontSize: '0.72rem', color: 'var(--game-muted)', marginTop: '0.3rem', lineHeight: 1.4 }}>
                 {t('staff.compensation_fee_hint', { fee: formatMoney(suggestedCompensation), club: ownerClub!.name })}
               </div>
             </div>
@@ -280,15 +293,17 @@ export const StaffOfferTab: React.FC<Props> = ({
 
           {/* Phí lót tay */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', marginBottom: '0.35rem' }}>
-              {t('staff.signing_bonus_label', 'Phí lót tay ký hợp đồng (€)')}
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '24px', marginBottom: '0.35rem' }}>
+              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--game-text)', margin: 0 }}>
+                {t('staff.signing_bonus_label', 'Phí lót tay ký hợp đồng (€)')}
+              </label>
+            </div>
             <input
               type="number"
               step="5000"
               value={signingBonus}
               onChange={(e) => setSigningBonus(Number(e.target.value))}
-              style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)' }}
+              style={{ width: '100%', height: '42px', boxSizing: 'border-box', padding: '0 0.75rem', borderRadius: '8px', border: '1px solid var(--game-line-strong)', fontSize: '0.88rem', fontWeight: 700, color: 'var(--game-ink)', background: 'var(--game-surface)' }}
             />
           </div>
         </div>
