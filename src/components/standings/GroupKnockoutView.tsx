@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Trophy, Globe, RotateCcw, Swords, LayoutGrid, Flag } from 'lucide-react';
 import {
   competitionsApi,
   CompetitionCountry,
   CompetitionTeam,
+  ConfederationRankingsResponse,
 } from '../../services/competitions.service';
 import { Competition, GroupStandings, KnockoutBracketResponse, KnockoutRound, PlayerStat, StandingItem } from '../../types';
 
@@ -13,6 +14,7 @@ import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { KnockoutBracketSection } from './KnockoutBracketSection';
 import { CompetitionFixturesTab } from './CompetitionFixturesTab';
 import { CompetitionHistoryTab } from './CompetitionHistoryTab';
+import { ConfederationRankingTab } from './ConfederationRankingTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CountrySelectModal } from './CountrySelectModal';
@@ -34,10 +36,11 @@ export const GroupKnockoutView: React.FC = () => {
   const queryCompId = searchParams.get('id');
   const compId = queryCompId || (isYouth ? '13' : '8');
 
-  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'fixtures' | 'history' | 'teams' | 'stats'>('groups');
+  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'fixtures' | 'history' | 'ranking' | 'teams' | 'stats'>('groups');
   const [loading, setLoading] = useState<boolean>(true);
   const [countries, setCountries] = useState<CompetitionCountry[]>([]);
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
+  const [confedRankings, setConfedRankings] = useState<ConfederationRankingsResponse | null>(null);
 
   // Group stage
   const [groups, setGroups] = useState<GroupStandings[]>([]);
@@ -53,6 +56,14 @@ export const GroupKnockoutView: React.FC = () => {
   const [topAssists, setTopAssists] = useState<PlayerStat[]>([]);
   const [topPlayers, setTopPlayers] = useState<PlayerStat[]>([]);
   const [showCountryModal, setShowCountryModal] = useState<boolean>(false);
+  const reqRef = useRef(0);
+
+  // Reset ranking tab when navigating to Youth Cup where it does not exist
+  useEffect(() => {
+    if (isYouth && activeTab === 'ranking') {
+      setActiveTab('groups');
+    }
+  }, [isYouth, activeTab]);
 
   // Load countries
   useEffect(() => {
@@ -63,12 +74,14 @@ export const GroupKnockoutView: React.FC = () => {
 
   // Load Group + Knockout Data
   useEffect(() => {
+    const reqId = ++reqRef.current;
     const loadData = async () => {
       try {
         setLoading(true);
 
         // 1. Comp detail
         const comps = await competitionsApi.getAll(viewingCountryId);
+        if (reqId !== reqRef.current) return;
         const compList: Competition[] = Array.isArray(comps) ? comps : (comps as any)?.items || [];
         
         let effectiveCompId = queryCompId;
@@ -88,6 +101,7 @@ export const GroupKnockoutView: React.FC = () => {
 
         // 2. Standings & Groups
         const res = await competitionsApi.getStandings(effectiveCompId, viewingCountryId);
+        if (reqId !== reqRef.current) return;
         if (res && 'groups' in res && res.groups) {
           setGroups(res.groups);
           if (res.groups.length > 0 && !selectedGroupId) {
@@ -99,6 +113,7 @@ export const GroupKnockoutView: React.FC = () => {
 
         // 3. Knockout bracket
         const bracket = await competitionsApi.getKnockoutBracket(effectiveCompId, viewingCountryId);
+        if (reqId !== reqRef.current) return;
         setKnockoutBracket(bracket);
         if (bracket?.rounds && bracket.rounds.length > 0) {
           setSelectedRoundName(bracket.rounds[bracket.rounds.length - 1].roundName);
@@ -106,22 +121,32 @@ export const GroupKnockoutView: React.FC = () => {
 
         // 4. Teams
         const teamsData = await competitionsApi.getTeams(effectiveCompId, viewingCountryId);
+        if (reqId !== reqRef.current) return;
         setTeams(Array.isArray(teamsData) ? teamsData : []);
 
-        // 5. Stats
-        const [scorers, assists, bestPlayers] = await Promise.all([
+        // 5. Stats & Confederation Rankings (for Continental Cups)
+        const [scorers, assists, bestPlayers, confedData] = await Promise.all([
           competitionsApi.getTopScorers(effectiveCompId, viewingCountryId, 10),
           competitionsApi.getTopAssists(effectiveCompId, viewingCountryId, 10),
           competitionsApi.getTopPlayers(effectiveCompId, viewingCountryId, 10),
+          !isYouth
+            ? competitionsApi.getConfederationRankings(viewingCountryId).catch(() => null)
+            : Promise.resolve(null),
         ]);
+        if (reqId !== reqRef.current) return;
         setTopScorers(Array.isArray(scorers) ? scorers : []);
         setTopAssists(Array.isArray(assists) ? assists : []);
         setTopPlayers(Array.isArray(bestPlayers) ? bestPlayers : []);
+        setConfedRankings(confedData);
 
       } catch (err) {
-        console.error('Failed to load group + knockout data:', err);
+        if (reqId === reqRef.current) {
+          console.error('Failed to load group + knockout data:', err);
+        }
       } finally {
-        setLoading(false);
+        if (reqId === reqRef.current) {
+          setLoading(false);
+        }
       }
     };
 
@@ -173,6 +198,55 @@ export const GroupKnockoutView: React.FC = () => {
               <LayoutGrid size={14} />
               <span>{isYouth ? t('standings.format_youth_group_ko', 'Cúp Trẻ U21 (Vòng Bảng & Knockout 16 Đội)') : t('standings.format_group_knockout')}</span>
             </span>
+
+            {/* Confederation Selector Pills for Continental Cups */}
+            {!isYouth && confedRankings && confedRankings.confederations.length > 0 && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  padding: '3px 6px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--game-raised)',
+                  border: '1px solid var(--game-line)',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <Globe size={14} color="var(--game-accent)" style={{ margin: '0 4px' }} />
+                {confedRankings.confederations.map((c) => {
+                  const isActive = confedRankings.confederation?.id === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        if (isActive) return;
+                        const nextParams = new URLSearchParams(searchParams);
+                        if (queryCompId) nextParams.set('id', queryCompId);
+                        nextParams.set('countryId', c.representativeCountryId);
+                        setSelectedGroupId('');
+                        setSearchParams(nextParams);
+                      }}
+                      title={c.name}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '7px',
+                        fontSize: '0.78rem',
+                        fontWeight: 800,
+                        border: isActive ? '1px solid var(--game-green-line)' : '1px solid transparent',
+                        backgroundColor: isActive ? 'var(--game-green-strong)' : 'transparent',
+                        color: isActive ? 'var(--game-on-color)' : 'var(--game-muted)',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      {c.code}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Country Selector Button for Youth Cup */}
             {isYouth && (
@@ -274,6 +348,26 @@ export const GroupKnockoutView: React.FC = () => {
             >
               {t('standings.tab_history', 'Lịch Sử')}
             </button>
+
+            {!isYouth && (
+              <button
+                type="button"
+                style={{
+                  borderRadius: '8px',
+                  padding: '7px 14px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                  backgroundColor: activeTab === 'ranking' ? 'var(--game-green-strong)' : 'transparent',
+                  color: activeTab === 'ranking' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                  transition: 'all 0.2s',
+                }}
+                onClick={() => setActiveTab('ranking')}
+              >
+                {t('standings.tab_ranking', 'Xếp Hạng Châu Lục')}
+              </button>
+            )}
 
             <button
               type="button"
@@ -491,6 +585,13 @@ export const GroupKnockoutView: React.FC = () => {
           competitionId={currentComp?.id || compId}
           countryId={viewingCountryId}
           currentClubId={currentClubId}
+        />
+      ) : activeTab === 'ranking' && !isYouth ? (
+        <ConfederationRankingTab
+          confederation={confedRankings?.confederation || null}
+          rankings={confedRankings?.rankings || []}
+          loading={loading}
+          userClubCountryId={userClubCountryId}
         />
       ) : activeTab === 'teams' ? (
         <TeamsListView

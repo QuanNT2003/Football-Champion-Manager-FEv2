@@ -94,11 +94,138 @@ export interface CompetitionsMenuResponse {
   }>;
 }
 
+export interface ConfederationSummary {
+  id: string;
+  code: string;
+  name: string;
+  short_name: string;
+  continent: string;
+  countryCount: number;
+  representativeCountryId: string;
+}
+
+export interface ConfederationCountryRankingItem {
+  confedRank: number;
+  worldRank: number | null;
+  previousRank: number | null;
+  country: {
+    id: string;
+    code: string;
+    name: string;
+    flag_url?: string | null;
+  };
+  points: number;
+  slots: {
+    c1: number;
+    c2: number;
+    c3: number;
+    total: number;
+  };
+}
+
+export interface ConfederationRankingsResponse {
+  confederation: ConfederationSummary | null;
+  confederations: ConfederationSummary[];
+  rankings: ConfederationCountryRankingItem[];
+}
+
+export interface CompetitionTransferClubBrief {
+  id: string;
+  name: string;
+  short_name?: string | null;
+  logo_url?: string | null;
+}
+
+export interface CompetitionTransferItem {
+  id: string;
+  seasonDay: number;
+  transferDate?: string | null;
+  isLoan: boolean;
+  isFree: boolean;
+  transferFee: number;
+  direction: 'IN' | 'OUT' | 'INTERNAL';
+  player: {
+    id: string;
+    name: string;
+    age: number;
+    ovr: number;
+    position?: string | null;
+    photo_url?: string | null;
+  } | null;
+  fromClub: CompetitionTransferClubBrief | null;
+  toClub: CompetitionTransferClubBrief | null;
+}
+
+export interface CompetitionTransfersResponse {
+  competitionId: string;
+  seasonId?: string | null;
+  seasonNumber: number;
+  totalFee: number;
+  count: number;
+  items: CompetitionTransferItem[];
+}
+
+export interface CompetitionManagerEvent {
+  id: string;
+  eventType: 'APPOINTED' | 'SACKED' | 'DEPARTED';
+  seasonDay: number;
+  status: string;
+  salary: number;
+  compensationFee: number;
+  staff: {
+    id: string;
+    name: string;
+    age: number;
+    reputation: number;
+    coachingLicense?: string | null;
+    tacticalStyle?: string | null;
+    photo_url?: string | null;
+    country?: { name: string; code: string; flag_url?: string | null } | null;
+  } | null;
+  club: CompetitionTransferClubBrief | null;
+  fromClub: CompetitionTransferClubBrief | null;
+}
+
+export interface CompetitionManagersResponse {
+  competitionId: string;
+  seasonId?: string | null;
+  seasonNumber: number;
+  summary: { appointed: number; sacked: number; departed: number };
+  events: CompetitionManagerEvent[];
+}
+
 export const competitionsApi = {
   getMenu: (countryId?: string) => {
     let url = '/competitions/menu';
     if (countryId) url += `?countryId=${encodeURIComponent(countryId)}`;
     return request<CompetitionsMenuResponse>(url);
+  },
+
+  getTransfers: (competitionId: string, countryId?: string, groupId?: string) => {
+    let url = `/competitions/${competitionId}/transfers`;
+    const params: string[] = [];
+    if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
+    if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+    return request<CompetitionTransfersResponse>(url);
+  },
+
+  getManagers: (competitionId: string, countryId?: string, groupId?: string) => {
+    let url = `/competitions/${competitionId}/managers`;
+    const params: string[] = [];
+    if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
+    if (groupId) params.push(`groupId=${encodeURIComponent(groupId)}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+    return request<CompetitionManagersResponse>(url);
+  },
+
+  getConfederationRankings: (countryId?: string, confederationId?: string) => {
+    let url = '/competitions/confederation-rankings';
+    const params: string[] = [];
+    if (countryId) params.push(`countryId=${encodeURIComponent(countryId)}`);
+    if (confederationId) params.push(`confederationId=${encodeURIComponent(confederationId)}`);
+    if (params.length > 0) url += `?${params.join('&')}`;
+    return request<ConfederationRankingsResponse>(url);
   },
 
   getCountries: (search?: string) => {

@@ -20,6 +20,8 @@ import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { LeagueStandingsTable } from './LeagueStandingsTable';
 import { CompetitionFixturesTab } from './CompetitionFixturesTab';
 import { CompetitionHistoryTab } from './CompetitionHistoryTab';
+import { LeagueTransfersTab } from './LeagueTransfersTab';
+import { LeagueManagersTab } from './LeagueManagersTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CountrySelectModal } from './CountrySelectModal';
@@ -43,7 +45,7 @@ export const LeagueView: React.FC = () => {
   const [currentTier, setCurrentTier] = useState<number>(queryTier ? Number(queryTier) : 1);
 
   // Active Main Tab
-  const [activeTab, setActiveTab] = useState<'table' | 'fixtures' | 'history' | 'teams' | 'stats'>('table');
+  const [activeTab, setActiveTab] = useState<'table' | 'fixtures' | 'teams' | 'stats' | 'history' | 'transfers' | 'managers'>('table');
 
   // Selected Group (for multi-group tiers like Tier 2, 3, 4)
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -381,24 +383,6 @@ export const LeagueView: React.FC = () => {
                 fontWeight: 700,
                 border: 'none',
                 cursor: 'pointer',
-                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
-                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
-                transition: 'all 0.2s',
-              }}
-              onClick={() => setActiveTab('history')}
-            >
-              {t('standings.tab_history', 'Lịch Sử')}
-            </button>
-
-            <button
-              type="button"
-              style={{
-                borderRadius: '8px',
-                padding: '7px 14px',
-                fontSize: '0.86rem',
-                fontWeight: 700,
-                border: 'none',
-                cursor: 'pointer',
                 backgroundColor: activeTab === 'teams' ? 'var(--game-green-strong)' : 'transparent',
                 color: activeTab === 'teams' ? 'var(--game-on-color)' : 'var(--game-muted)',
                 transition: 'all 0.2s',
@@ -424,6 +408,60 @@ export const LeagueView: React.FC = () => {
               onClick={() => setActiveTab('stats')}
             >
               {t('standings.player_stats_tab', 'Player Statistics')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'history' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'history' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('history')}
+            >
+              {t('standings.tab_history', 'Lịch Sử')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'transfers' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'transfers' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('transfers')}
+            >
+              {t('standings.tab_transfers', 'Chuyển Nhượng')}
+            </button>
+
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'managers' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'managers' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('managers')}
+            >
+              {t('standings.tab_managers', 'HLV Trưởng')}
             </button>
           </div>
         </div>
@@ -653,6 +691,20 @@ export const LeagueView: React.FC = () => {
         <CompetitionHistoryTab
           competitionId={currentComp.id}
           countryId={viewingCountryId}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'transfers' && currentComp ? (
+        <LeagueTransfersTab
+          competitionId={currentComp.id}
+          countryId={viewingCountryId}
+          groupId={selectedGroupId || undefined}
+          currentClubId={currentClubId}
+        />
+      ) : activeTab === 'managers' && currentComp ? (
+        <LeagueManagersTab
+          competitionId={currentComp.id}
+          countryId={viewingCountryId}
+          groupId={selectedGroupId || undefined}
           currentClubId={currentClubId}
         />
       ) : activeTab === 'teams' ? (

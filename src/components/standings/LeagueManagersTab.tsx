@@ -1,0 +1,305 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { UserCog } from 'lucide-react';
+import {
+  competitionsApi,
+  CompetitionManagersResponse,
+} from '../../services/competitions.service';
+import { useTranslation } from '../../i18n';
+import { formatFinanceCash } from '../../utils/financeMoney';
+import { StaffAvatar } from '../common/StaffAvatar';
+
+interface LeagueManagersTabProps {
+  competitionId: string;
+  countryId?: string;
+  groupId?: string;
+  currentClubId?: string;
+}
+
+const ClubBadge: React.FC<{ logoUrl?: string | null }> = ({ logoUrl }) => {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [logoUrl]);
+
+  if (logoUrl && !broken) {
+    return (
+      <img
+        src={logoUrl}
+        alt=""
+        onError={() => setBroken(true)}
+        style={{ width: '22px', height: '22px', objectFit: 'contain', flexShrink: 0 }}
+      />
+    );
+  }
+  return (
+    <span
+      style={{
+        width: '22px',
+        height: '22px',
+        borderRadius: '6px',
+        backgroundColor: 'var(--game-raised)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '0.75rem',
+        flexShrink: 0,
+      }}
+    >
+      ⚽
+    </span>
+  );
+};
+
+export const LeagueManagersTab: React.FC<LeagueManagersTabProps> = ({
+  competitionId,
+  countryId,
+  groupId,
+  currentClubId,
+}) => {
+  const { t, language } = useTranslation();
+  const navigate = useNavigate();
+
+  const [data, setData] = useState<CompetitionManagersResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [eventFilter, setEventFilter] = useState<'ALL' | 'APPOINTED' | 'SACKED' | 'DEPARTED'>('ALL');
+  const reqRef = useRef(0);
+
+  useEffect(() => {
+    if (!competitionId) return;
+    const reqId = ++reqRef.current;
+    setLoading(true);
+    competitionsApi
+      .getManagers(competitionId, countryId, groupId)
+      .then((res) => {
+        if (reqId === reqRef.current) setData(res);
+      })
+      .catch((err) => {
+        if (reqId === reqRef.current) {
+          console.error('Failed to load league manager movements:', err);
+          setData(null);
+        }
+      })
+      .finally(() => {
+        if (reqId === reqRef.current) setLoading(false);
+      });
+  }, [competitionId, countryId, groupId]);
+
+  const filteredEvents = useMemo(() => {
+    const raw = data?.events || [];
+    if (eventFilter === 'ALL') return raw;
+    return raw.filter((e) => e.eventType === eventFilter);
+  }, [data, eventFilter]);
+
+  if (loading && !data) {
+    return (
+      <div className="card text-center" style={{ padding: '3rem' }}>
+        <p style={{ color: 'var(--game-muted)', fontWeight: 600, margin: 0 }}>
+          {t('standings.loading_comp')}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="card"
+      style={{
+        padding: 0,
+        overflow: 'hidden',
+        borderRadius: '16px',
+        border: '1px solid var(--game-line)',
+      }}
+    >
+      {/* Header + Summary + Filters */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '10px',
+          padding: '13px 16px',
+          backgroundColor: 'var(--game-input)',
+          borderBottom: '1px solid var(--game-line)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <UserCog size={17} color="var(--game-accent)" />
+          <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: 'var(--game-ink)' }}>
+            {t('standings.managers_title', { season: data?.seasonNumber ?? 1 })}
+          </h3>
+          {data && (
+            <>
+              <span style={{ fontSize: '0.73rem', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--game-accent-soft)', color: 'var(--game-accent)' }}>
+                {t('standings.managers_appointed')}: {data.summary.appointed}
+              </span>
+              <span style={{ fontSize: '0.73rem', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--game-danger-soft)', color: 'var(--game-danger)' }}>
+                {t('standings.managers_sacked')}: {data.summary.sacked}
+              </span>
+              {data.summary.departed > 0 && (
+                <span style={{ fontSize: '0.73rem', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', backgroundColor: 'var(--game-raised)', color: 'var(--game-muted)' }}>
+                  {t('standings.managers_departed')}: {data.summary.departed}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {(['ALL', 'APPOINTED', 'SACKED', 'DEPARTED'] as const).map((key) => {
+            const active = eventFilter === key;
+            const label =
+              key === 'ALL'
+                ? t('standings.transfers_filter_all')
+                : key === 'APPOINTED'
+                ? t('standings.managers_appointed')
+                : key === 'SACKED'
+                ? t('standings.managers_sacked')
+                : t('standings.managers_departed');
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setEventFilter(key)}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '7px',
+                  fontSize: '0.76rem',
+                  fontWeight: 700,
+                  border: active ? '1px solid var(--game-green-line)' : '1px solid var(--game-line)',
+                  backgroundColor: active ? 'var(--game-green-strong)' : 'var(--game-surface)',
+                  color: active ? 'var(--game-on-color)' : 'var(--game-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Table or Empty */}
+      {filteredEvents.length === 0 ? (
+        <div className="text-center" style={{ padding: '2.75rem 1.5rem' }}>
+          <UserCog size={36} color="var(--game-dim)" style={{ marginBottom: '10px', display: 'inline-block' }} />
+          <p style={{ color: 'var(--game-muted)', fontWeight: 600, fontSize: '0.9rem', margin: 0 }}>
+            {t('standings.managers_empty')}
+          </p>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto', padding: '4px 12px 12px' }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th className="th-center" style={{ width: '80px' }}>
+                  {t('standings.transfers_col_day')}
+                </th>
+                <th>{t('standings.managers_col_coach')}</th>
+                <th>{t('standings.managers_col_club')}</th>
+                <th className="th-center" style={{ width: '125px' }}>
+                  {t('standings.managers_col_event')}
+                </th>
+                <th className="th-right" style={{ width: '165px' }}>
+                  {t('standings.managers_col_terms')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredEvents.map((ev) => {
+                const isMineClub = Boolean(currentClubId && ev.club?.id === currentClubId);
+                const badge =
+                  ev.eventType === 'APPOINTED'
+                    ? { bg: 'var(--game-accent-soft)', color: 'var(--game-accent)', label: t('standings.managers_appointed') }
+                    : ev.eventType === 'SACKED'
+                    ? { bg: 'var(--game-danger-soft)', color: 'var(--game-danger)', label: t('standings.managers_sacked') }
+                    : { bg: 'var(--game-raised)', color: 'var(--game-muted)', label: t('standings.managers_departed') };
+
+                return (
+                  <tr key={ev.id}>
+                    <td className="td-center" style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--game-muted)', whiteSpace: 'nowrap' }}>
+                      {t('standings.fixtures_day', { day: ev.seasonDay })}
+                    </td>
+                    <td>
+                      {ev.staff ? (
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                          <StaffAvatar
+                            name={ev.staff.name}
+                            role="HEAD_COACH"
+                            photoUrl={ev.staff.photo_url || undefined}
+                            size={32}
+                          />
+                          <span style={{ fontWeight: 800, color: 'var(--game-ink)', fontSize: '0.88rem' }}>
+                            {ev.staff.name}
+                          </span>
+                        </div>
+                      ) : (
+                        <span style={{ color: 'var(--game-dim)' }}>—</span>
+                      )}
+                    </td>
+                    <td>
+                      {ev.club ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span
+                            onClick={() => navigate(`/clubs/${ev.club!.id}`)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '7px',
+                              cursor: 'pointer',
+                              fontWeight: isMineClub ? 800 : 700,
+                              color: isMineClub ? 'var(--game-accent)' : 'var(--game-ink)',
+                              fontSize: '0.86rem',
+                            }}
+                          >
+                            <ClubBadge logoUrl={ev.club.logo_url} />
+                            <span>{isMineClub ? `⭐ ${ev.club.name}` : ev.club.name}</span>
+                          </span>
+                          {ev.fromClub && (
+                            <span style={{ fontSize: '0.73rem', color: 'var(--game-muted)', paddingLeft: '29px' }}>
+                              {t('standings.managers_poached_from', { club: ev.fromClub.name })}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: 'var(--game-dim)' }}>—</span>
+                      )}
+                    </td>
+                    <td className="td-center">
+                      <span
+                        style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 800,
+                          padding: '3px 10px',
+                          borderRadius: '999px',
+                          backgroundColor: badge.bg,
+                          color: badge.color,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {badge.label}
+                      </span>
+                    </td>
+                    <td className="td-right" style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--game-ink)' }}>
+                          {ev.salary > 0 ? formatFinanceCash(ev.salary, language) : '—'}
+                        </span>
+                        {ev.compensationFee > 0 && (
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--game-gold)' }}>
+                            {t('standings.managers_comp_fee', {
+                              amount: formatFinanceCash(ev.compensationFee, language),
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
