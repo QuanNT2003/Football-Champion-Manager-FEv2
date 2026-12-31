@@ -467,11 +467,52 @@ export interface CompetitionMostTitlesItem {
   seasons: number[];
 }
 
+export type CompetitionPrizeRowKey =
+  | 'RANK_1'
+  | 'RANK_2'
+  | 'RANK_3_4'
+  | 'RANK_5_PLUS'
+  | 'CHAMPION'
+  | 'RUNNER_UP'
+  | 'SEMI_FINAL'
+  | 'QUARTER_FINAL'
+  | 'ROUND_16'
+  | 'GROUP_STAGE';
+
+export interface CompetitionPrizeTierItem {
+  key: CompetitionPrizeRowKey;
+  rankMin?: number | null;
+  rankMax?: number | null;
+  baseAmount: number;
+  amount: number;
+}
+
+export interface CompetitionPrizeMatchBonus {
+  key: 'MATCH_WIN' | 'MATCH_DRAW' | 'HOME_TICKET';
+  amount: number;
+  unit: 'CASH' | 'CASH_PER_SPECTATOR';
+}
+
+export interface CompetitionPrizeRules {
+  currency: 'CASH';
+  competitionType: string;
+  hasPrizePool: boolean;
+  payoutMode: 'FINAL_POSITION' | 'HIGHEST_ROUND_REACHED' | 'NONE';
+  isFixed: boolean;
+  tier?: number | null;
+  teamCount?: number | null;
+  countryRank?: number | null;
+  countryMultiplier: number;
+  rows: CompetitionPrizeTierItem[];
+  matchBonuses: CompetitionPrizeMatchBonus[];
+}
+
 export interface CompetitionHistoryResponse {
   competitionId: string;
   competitionName: string;
   seasons: CompetitionSeasonHistoryItem[];
   mostTitles: CompetitionMostTitlesItem[];
+  prizeRules?: CompetitionPrizeRules;
 }
 
 export interface KnockoutClub {
