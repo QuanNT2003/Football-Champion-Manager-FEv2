@@ -171,6 +171,7 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
   const [maxOvr, setMaxOvr] = useState<number | undefined>(currentValues.maxOvr);
   const [attributes, setAttributes] = useState<Record<string, number>>({ ...currentValues.attributes });
   const [styleId, setStyleId] = useState(currentStyleId);
+  const resolvedStyleOptions = styleOptions?.length ? styleOptions : (filterOptions?.playStyles ?? []);
 
   // Country Autocomplete State
   const [countrySearchText, setCountrySearchText] = useState('');
@@ -256,9 +257,9 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
     for (const val of Object.values(attributes)) {
       if (val > 0) count++;
     }
-    if (styleOptions?.length && styleId) count++;
+    if (resolvedStyleOptions.length > 0 && styleId) count++;
     return count;
-  }, [status, position, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes, styleOptions, styleId]);
+  }, [status, position, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributes, resolvedStyleOptions, styleId]);
 
   if (!isOpen) return null;
 
@@ -589,14 +590,14 @@ export const PlayerSkillFilterModal: React.FC<PlayerSkillFilterModalProps> = ({
                 })}
               </div>
             </div>
-            {styleOptions?.length ? (
+            {resolvedStyleOptions.length ? (
               <div style={{ marginTop: '1rem', maxWidth: '460px', padding: '0.85rem 1rem', border: '1px solid var(--game-line)', borderRadius: '10px', background: 'var(--game-raised)' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.45rem', color: 'var(--game-muted)', fontSize: '0.78rem', fontWeight: 700 }}>
                   <Sparkles size={14} color="var(--game-accent)" />{t('scouting.playStyle')}
                 </label>
                 <select value={styleId} onChange={event => setStyleId(event.target.value)} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', border: '1px solid var(--game-line-strong)', borderRadius: '7px', padding: '0.65rem 0.75rem', background: 'var(--game-surface)', color: 'var(--game-ink)', font: 'inherit', fontSize: '0.82rem' }}>
                   <option value="">{t('scouting.anyStyle')}</option>
-                  {styleOptions.map(style => <option key={style.id} value={style.id}>{language === 'vi' ? style.name_vi : style.name}</option>)}
+                  {resolvedStyleOptions.map(style => <option key={style.id} value={style.id}>{language === 'vi' ? style.name_vi : style.name}</option>)}
                 </select>
               </div>
             ) : null}

@@ -11,7 +11,7 @@ const habitCodes = [
 
 export function PlayerTraitsTab({ detail }: { detail: PlayerDetailData | null }) {
   const { t, language } = useTranslation();
-  if (!detail || detail.can_view_confidential === false || !(detail.is_own_club || detail.can_view_confidential)) return null;
+  if (!detail) return null;
 
   const styles = [
     { key: 'primary', id: detail.tactics?.primary_style_id },
@@ -24,7 +24,6 @@ export function PlayerTraitsTab({ detail }: { detail: PlayerDetailData | null })
     <section className="pm-traits-view" aria-label={t('player_status.traits_tab')}>
       <header className="pm-traits-heading">
         <div><Sparkles size={18} aria-hidden="true" /><h3>{t('player_status.traits_tab')}</h3></div>
-        <span>{t('player_status.traits_access')}</span>
       </header>
       <div className="fm-attr-columns-wrap pm-traits-groups">
         <section className="fm-attr-column pm-traits-group" aria-label={t('player_status.playing_styles')}>

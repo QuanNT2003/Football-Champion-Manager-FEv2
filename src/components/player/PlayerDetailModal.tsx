@@ -5,7 +5,6 @@ import { PlayerSkillsTab } from './PlayerSkillsTab';
 import { PlayerMatchesTab } from './PlayerMatchesTab';
 import { PlayerStatsTab } from './PlayerStatsTab';
 import { PlayerStatusTab } from './PlayerStatusTab';
-import { PlayerTraitsTab } from './PlayerTraitsTab';
 import { PlayerTransfersTab } from './PlayerTransfersTab';
 import { PlayerInjuriesTab } from './PlayerInjuriesTab';
 import { PlayerOfferTab } from './PlayerOfferTab';
@@ -38,7 +37,6 @@ import {
   HeartPulse,
   CheckCircle2,
   FileText,
-  Sparkles,
   Loader2,
 } from 'lucide-react';
 
@@ -142,6 +140,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
   const isEligibleForOffer = !isOwnClub && (isTransferListed || isLoanListed || isFreeAgent);
 
   const [activeTab, setActiveTab] = useState<NonNullable<Props['initialTab']>>(() => {
+    if (initialTab === 'traits') return 'skills';
     if (initialTab === 'edit') return isOwnClub ? 'edit' : 'skills';
     if (initialTab === 'status') {
       return canViewConfidential ? 'status' : 'skills';
@@ -170,7 +169,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
         setActiveTab('skills');
       } else if (initialTab === 'status' && !canViewConfidential) {
         setActiveTab('skills');
-      } else if (initialTab === 'traits' && !canViewConfidential) {
+      } else if (initialTab === 'traits') {
         setActiveTab('skills');
       } else if (initialTab === 'contract' && !canViewConfidential) {
         setActiveTab('skills');
@@ -187,7 +186,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
     if (activeTab === 'status' && !canViewConfidential) {
       setActiveTab('skills');
     }
-    if (activeTab === 'traits' && !canViewConfidential) {
+    if (activeTab === 'traits') {
       setActiveTab('skills');
     }
     if (activeTab === 'offer' && !isEligibleForOffer) {
@@ -957,15 +956,6 @@ export const PlayerDetailModal: React.FC<Props> = ({
                   <span>{t('player.tab_status')}</span>
                 </button>
               )}
-              {canViewConfidential && (
-                <button
-                  className={`pm-tab-btn ${activeTab === 'traits' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('traits')}
-                >
-                  <Sparkles size={15} />
-                  <span>{t('player_status.traits_tab')}</span>
-                </button>
-              )}
               <button
                 className={`pm-tab-btn ${activeTab === 'matches' ? 'active' : ''}`}
                 onClick={() => setActiveTab('matches')}
@@ -1041,9 +1031,6 @@ export const PlayerDetailModal: React.FC<Props> = ({
 
                   {canViewConfidential && activeTab === 'status' && (
                     <PlayerStatusTab detail={detail} />
-                  )}
-                  {canViewConfidential && activeTab === 'traits' && (
-                    <PlayerTraitsTab detail={detail} />
                   )}
 
                   {/* TAB 2: MATCHES THIS SEASON */}

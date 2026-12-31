@@ -47,6 +47,7 @@ export interface MarketFilterParams {
   nationalityId?: string;
   minOvr?: number;
   maxOvr?: number;
+  styleId?: number;
   attributes?: Record<string, number>;
 }
 
@@ -55,6 +56,7 @@ export interface FilterOptionsResponse {
   attributes: { id: string; code: string; name: string; category: string }[];
   staffAttributes?: { id: string; code: string; name: string; category: string; description?: string }[];
   formations?: { id: string; code: string; name: string }[];
+  playStyles?: { id: number; code?: string; name: string; name_vi: string }[];
 }
 
 export interface StaffMarketFilterParams {
@@ -269,6 +271,9 @@ export const transfersApi = {
     }
     if (params?.maxOvr !== undefined) {
       query.append('maxOvr', String(params.maxOvr));
+    }
+    if (params?.styleId !== undefined && params.styleId > 0) {
+      query.append('styleId', String(params.styleId));
     }
     if (params?.attributes && Object.keys(params.attributes).length > 0) {
       query.append('attributes', JSON.stringify(params.attributes));

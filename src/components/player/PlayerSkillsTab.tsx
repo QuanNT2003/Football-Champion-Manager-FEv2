@@ -3,6 +3,7 @@ import { useTranslation } from '../../i18n';
 import { Shield, Dumbbell, Brain, Award } from 'lucide-react';
 import { PlayerDetailData, PlayerSkillItem } from '../../types';
 import { FmAttributeRow } from '../common/FmAttributeRow';
+import { PlayerTraitsTab } from './PlayerTraitsTab';
 
 interface Props {
   detail: PlayerDetailData | null;
@@ -184,6 +185,13 @@ export const PlayerSkillsTab: React.FC<Props> = ({
         <span className="pm-total-val">{grandTotal}</span>
         <span className="pm-calc-icon">🧮</span>
       </div>
+
+      {/* Playing Style & Habits (public, merged into Skills tab) */}
+      {detail && (
+        <div style={{ marginTop: '18px' }}>
+          <PlayerTraitsTab detail={detail} />
+        </div>
+      )}
     </div>
   );
 };

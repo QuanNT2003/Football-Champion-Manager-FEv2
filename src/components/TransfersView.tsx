@@ -46,6 +46,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   const [nationalityId, setNationalityId] = useState<string>('');
   const [minOvr, setMinOvr] = useState<number | undefined>();
   const [maxOvr, setMaxOvr] = useState<number | undefined>();
+  const [styleId, setStyleId] = useState<string>('');
   const [attributeFilters, setAttributeFilters] = useState<Record<string, number>>({});
   const [isSkillModalOpen, setIsSkillModalOpen] = useState(false);
   const [filterOptions, setFilterOptions] = useState<FilterOptionsResponse | null>(null);
@@ -94,11 +95,12 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     if (minPrice !== undefined || maxPrice !== undefined) count++;
     if (nationalityId) count++;
     if (minOvr !== undefined || maxOvr !== undefined) count++;
+    if (styleId) count++;
     for (const val of Object.values(attributeFilters)) {
       if (val > 0) count++;
     }
     return count;
-  }, [statusFilter, positionFilter, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, attributeFilters]);
+  }, [statusFilter, positionFilter, minAge, maxAge, minPrice, maxPrice, nationalityId, minOvr, maxOvr, styleId, attributeFilters]);
 
   // Tính số lượng tiêu chí lọc nâng cao đang kích hoạt (Staff)
   const staffActiveFilterCount = useMemo(() => {
@@ -147,6 +149,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     nationalityId,
     minOvr,
     maxOvr,
+    styleId,
     attributeFilters,
     staffPage,
     submittedStaffSearch,
@@ -176,6 +179,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
         nationalityId: nationalityId || undefined,
         minOvr,
         maxOvr,
+        styleId: styleId ? Number(styleId) : undefined,
         attributes: Object.keys(attributeFilters).length > 0 ? attributeFilters : undefined,
         page,
         limit: 15
@@ -258,6 +262,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     setNationalityId('');
     setMinOvr(undefined);
     setMaxOvr(undefined);
+    setStyleId('');
     setAttributeFilters({});
     setPage(1);
   };
@@ -383,6 +388,8 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
         isOpen={isSkillModalOpen}
         onClose={() => setIsSkillModalOpen(false)}
         filterOptions={filterOptions}
+        currentStyleId={styleId}
+        onStyleApply={setStyleId}
         currentValues={{
           status: statusFilter,
           position: positionFilter,
