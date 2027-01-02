@@ -9,10 +9,13 @@ import { Club, Formation, FormationPosition, Player } from '../types';
 import { tacticsApi } from '../services/tactics.service';
 import { transfersApi } from '../services/transfers.service';
 import { PlayStyleIcon } from './tactics/PlayStyleIcon';
+import { PlayerFitnessRing } from './tactics/PlayerFitnessRing';
 import { useLineupDrag } from './tactics/useLineupDrag';
 import { locationKey, moveLineupPlayer, type LineupLocation } from '../utils/lineupMove';
 import { DEFAULT_POSITION_ROLE, landscapeCoordinates, nextPlayerDuty, nextPlayerRole, readPositionRoles, remapPositionRoles, tacticalPlayerName, type PositionRoles } from '../utils/tacticalRoles';
 import { evaluateSquadLimits } from '../utils/squadLimits';
+import { getSquadFitness } from '../utils/squadSorting';
+import { evaluateSlotSuitability, type SlotSuitability } from '../utils/positionSuitability';
 import './TacticsView.css';
 import {
   Sliders,
@@ -236,7 +239,9 @@ export const TacticsView: React.FC<Props> = ({
                 preferred_foot: p.preferred_foot || 'RIGHT',
                 status: p.status || p.player_status,
                 position: p.position || pos.formation_positions?.slot_code || 'MID',
-                overall_rating: p.overall_rating || 60,
+                player_positions: p.player_positions,
+                overall_rating: p.overall_rating ?? p.ovr ?? 60,
+                ovr: p.ovr ?? p.overall_rating ?? 60,
                 squad_type: sqType,
               };
               newLineup[pos.formation_position_id.toString()] = enriched as Player;
@@ -268,7 +273,9 @@ export const TacticsView: React.FC<Props> = ({
                 preferred_foot: p.preferred_foot || 'RIGHT',
                 status: p.status || p.player_status,
                 position: p.position || 'MID',
-                overall_rating: p.overall_rating || 60,
+                player_positions: p.player_positions,
+                overall_rating: p.overall_rating ?? p.ovr ?? 60,
+                ovr: p.ovr ?? p.overall_rating ?? 60,
                 squad_type: sqType,
               };
               loadedSubs[slotIdx] = enriched as Player;
@@ -632,7 +639,9 @@ export const TacticsView: React.FC<Props> = ({
               preferred_foot: p.preferred_foot || 'RIGHT',
                 status: p.status || p.player_status,
               position: p.position || pos.formation_positions?.slot_code || 'MID',
-              overall_rating: p.overall_rating || 60,
+              player_positions: p.player_positions,
+              overall_rating: p.overall_rating ?? p.ovr ?? 60,
+              ovr: p.ovr ?? p.overall_rating ?? 60,
               squad_type: sqType,
             };
             newLineup[pos.formation_position_id.toString()] = enriched as Player;
@@ -657,7 +666,9 @@ export const TacticsView: React.FC<Props> = ({
                 preferred_foot: p.preferred_foot || 'RIGHT',
                 status: p.status || p.player_status,
                 position: p.position || 'MID',
-                overall_rating: p.overall_rating || 60,
+                player_positions: p.player_positions,
+                overall_rating: p.overall_rating ?? p.ovr ?? 60,
+                ovr: p.ovr ?? p.overall_rating ?? 60,
               };
               loadedSubs[slotIdx] = enriched as Player;
             }
@@ -765,6 +776,23 @@ export const TacticsView: React.FC<Props> = ({
   });
   const inspectPlayer = (player: Player | null) => {
     if (player && !shouldIgnoreClick()) setInspectedPlayer(rosterById.get(String(player.id)) || player);
+  };
+  const getPlayerFitness = (player: Player | null): number | null => {
+    if (!player) return null;
+    const latest = rosterById.get(String(player.id));
+    return (latest ? getSquadFitness(latest) : null) ?? getSquadFitness(player);
+  };
+  const formatFitnessMeta = (fitness: number | null) =>
+    fitness == null ? '' : ` · ${t('tactics.fitness', 'Thể lực')}: ${Math.round(fitness)}%`;
+  const formatSuitabilityMeta = (suitability: SlotSuitability | null) => {
+    if (!suitability || suitability.level === 'natural') return '';
+    const label = suitability.level === 'out'
+      ? t('tactics.fit_out', 'Sai vị trí nặng')
+      : t('tactics.fit_secondary', 'Trái vị trí nhẹ');
+    const ovrPart = suitability.effectiveOvr !== suitability.baseOvr
+      ? `OVR ${suitability.baseOvr} → ${suitability.effectiveOvr}`
+      : `OVR ${suitability.effectiveOvr}`;
+    return ` · ${label} (${ovrPart})`;
   };
   const keyboardSelect = (event: React.KeyboardEvent<HTMLElement>, select: () => void) => {
     if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
@@ -1020,19 +1048,25 @@ export const TacticsView: React.FC<Props> = ({
               {/* Player Tokens on Pitch */}
               {currentFormation?.formation_positions?.map((pos: FormationPosition) => {
                 const assignedPlayer = lineupMap[pos.id.toString()] || null;
+                const resolvedPlayer = assignedPlayer ? (rosterById.get(String(assignedPlayer.id)) || assignedPlayer) : null;
                 const { left: xPercent, top: yPercent } = landscapeCoordinates(pos);
                 const setting = positionRoles[String(pos.id)] || DEFAULT_POSITION_ROLE;
                 const targetKey = `starter:${pos.id}`;
                 const isGK = pos.slot_code?.includes('GK');
                 const isSelected = swapTarget?.type === 'STARTER' && swapTarget.slotId === pos.id.toString();
                 const posColor = getPosColorClass(pos.slot_code);
+                const fitness = getPlayerFitness(assignedPlayer);
+                const fitnessMeta = formatFitnessMeta(fitness);
+                const suitability = resolvedPlayer ? evaluateSlotSuitability(resolvedPlayer, pos) : null;
+                const suitabilityMeta = formatSuitabilityMeta(suitability);
+                const fitClass = suitability ? `pos-fit-${suitability.level}` : '';
 
                 const displayName = assignedPlayer ? tacticalPlayerName(assignedPlayer) : pos.slot_code;
 
                 return (
                   <div
                     key={pos.id}
-                    className={`player-token ${isSelected ? 'selected-for-swap' : ''} ${rolesMode ? 'role-mode-token' : ''} ${rolesMode && editingSlotId === String(pos.id) ? 'editing-role' : ''} ${drag?.over === targetKey ? 'lineup-drop-target' : ''}`}
+                    className={`player-token ${fitClass} ${isSelected ? 'selected-for-swap' : ''} ${rolesMode ? 'role-mode-token' : ''} ${rolesMode && editingSlotId === String(pos.id) ? 'editing-role' : ''} ${drag?.over === targetKey ? 'lineup-drop-target' : ''}`}
                     data-lineup-target={targetKey}
                     data-dragging={drag?.source === targetKey || undefined}
                     {...(assignedPlayer ? dragEvents({ type: 'STARTER', slotId: String(pos.id) }, assignedPlayer.name || displayName) : {})}
@@ -1042,8 +1076,8 @@ export const TacticsView: React.FC<Props> = ({
                     tabIndex={0}
                     onKeyDown={event => keyboardSelect(event, () => handleStarterClick(String(pos.id)))}
                     aria-describedby={!rolesMode ? 'tactics-keyboard-help' : undefined}
-                    aria-label={`${pos.slot_code} · ${assignedPlayer?.name || t('tactics.empty_slot')} · ${roleName(setting.role)} · ${dutyName(setting.duty)}`}
-                    title={`${assignedPlayer?.name || pos.slot_code} · ${roleName(setting.role)} · ${dutyName(setting.duty)}`}
+                    aria-label={`${pos.slot_code} · ${assignedPlayer?.name || t('tactics.empty_slot')} · ${roleName(setting.role)} · ${dutyName(setting.duty)}${suitabilityMeta}${fitnessMeta}`}
+                    title={`${assignedPlayer?.name || pos.slot_code} · ${roleName(setting.role)} · ${dutyName(setting.duty)}${suitabilityMeta}${fitnessMeta}`}
                   >
                     <div className="token-avatar-wrap" data-drag-handle>
                       <div className={`token-circle ${posColor} ${isGK ? 'gk' : ''}`}>
@@ -1064,6 +1098,7 @@ export const TacticsView: React.FC<Props> = ({
                           </span>
                         )}
                       </div>
+                      {assignedPlayer && <PlayerFitnessRing fitness={fitness} />}
 
                       {assignedPlayer?.squad_number && (
                         <span className="token-number-badge" title={t('tactics.shirt_tooltip', 'Số áo: {num}').replace('{num}', String(assignedPlayer.squad_number))}>
@@ -1072,8 +1107,15 @@ export const TacticsView: React.FC<Props> = ({
                       )}
 
                       {assignedPlayer && (
-                  <span className="token-ovr-badge" title={t('skill_modal.ovr_range_label')}>
-                          {getPlayerOvr(assignedPlayer)}
+                        <span
+                          className={`token-ovr-badge ovr-fit-${suitability?.level || 'natural'}`}
+                          title={
+                            suitability && suitability.level !== 'natural'
+                              ? `OVR: ${suitability.baseOvr} → ${suitability.effectiveOvr} (${suitability.level === 'out' ? t('tactics.fit_out', 'Sai vị trí nặng') : t('tactics.fit_secondary', 'Trái vị trí nhẹ')})`
+                              : t('skill_modal.ovr_range_label')
+                          }
+                        >
+                          {suitability ? suitability.effectiveOvr : getPlayerOvr(assignedPlayer)}
                         </span>
                       )}
                       {assignedPlayer && <PlayerAvailabilityBadges player={assignedPlayer.status?.next_match !== undefined ? assignedPlayer : rosterById.get(String(assignedPlayer.id)) || assignedPlayer} compact onInspect={() => setInspectedPlayer(rosterById.get(String(assignedPlayer.id)) || assignedPlayer)} />}
@@ -1103,20 +1145,25 @@ export const TacticsView: React.FC<Props> = ({
               {substitutes.map((subPlayer, idx) => {
                 const targetKey = 'bench:' + idx;
                 const isSelected = swapTarget?.type === 'BENCH' && swapTarget.index === idx;
+                const resolvedSub = subPlayer ? (rosterById.get(String(subPlayer.id)) || subPlayer) : null;
+                const fitness = getPlayerFitness(subPlayer);
+                const fitnessMeta = formatFitnessMeta(fitness);
                 return <div key={idx}
                   className={'bench-slot-row roster-token ' + (isSelected ? 'active-selected ' : '') + (drag?.over === targetKey ? 'lineup-drop-target ' : '') + (!subPlayer ? 'empty-slot-card' : '')}
                   data-lineup-target={targetKey} data-dragging={drag?.source === targetKey || undefined}
                   {...(subPlayer ? dragEvents({ type: 'BENCH', index: idx }, subPlayer.name || '') : {})}
-                  role="button" tabIndex={0} aria-label={t('tactics_drag.bench_slot', { number: idx + 1 }) + ' · ' + (subPlayer?.name || t('tactics_drag.empty'))}
+                  role="button" tabIndex={0} aria-label={t('tactics_drag.bench_slot', { number: idx + 1 }) + ' · ' + (subPlayer?.name || t('tactics_drag.empty')) + fitnessMeta}
+                  title={subPlayer ? `${subPlayer.name}${fitnessMeta}` : undefined}
                   aria-describedby="tactics-keyboard-help" onKeyDown={event => keyboardSelect(event, () => handleBenchClick(idx))}
                   onClick={() => inspectPlayer(subPlayer)}>
                   <span className="bench-slot-num-badge">{idx + 1}</span>
                   {subPlayer ? <>
                     <button type="button" className="btn-remove-sub" onClick={event => handleRemoveFromBench(event, idx)} aria-label={t('tactics.remove_from_bench')} title={t('tactics.remove_from_bench')}><X size={11} /></button>
                     <div className="bench-drag-avatar" data-drag-handle>
-                      <PlayerAvatar name={subPlayer.name} position={getPlayerPos(subPlayer)} photoUrl={subPlayer.photo_url} />
-                      <span className="roster-ovr-badge">{getPlayerOvr(subPlayer)}</span>
-                      <PlayerAvailabilityBadges player={subPlayer.status?.next_match !== undefined ? subPlayer : rosterById.get(String(subPlayer.id)) || subPlayer} compact onInspect={() => inspectPlayer(subPlayer)} />
+                      <PlayerAvatar name={subPlayer.name} position={getPlayerPos(resolvedSub)} photoUrl={subPlayer.photo_url} />
+                      <PlayerFitnessRing fitness={fitness} />
+                      <span className="roster-ovr-badge">{getPlayerOvr(resolvedSub)}</span>
+                      <PlayerAvailabilityBadges player={subPlayer.status?.next_match !== undefined ? subPlayer : resolvedSub || subPlayer} compact onInspect={() => inspectPlayer(subPlayer)} />
                     </div>
                     <div className="roster-name-pill"><span className={'slot-code-badge ' + getPosColorClass(getPlayerPos(subPlayer))}>{getPlayerPos(subPlayer) || 'SUB'}</span>
                       <button type="button" className="bench-player-name player-profile-link" title={subPlayer.name} onClick={event => { event.stopPropagation(); inspectPlayer(subPlayer); }}>{tacticalPlayerName(subPlayer)}</button>
@@ -1132,12 +1179,15 @@ export const TacticsView: React.FC<Props> = ({
               {reservePlayers.length === 0 ? <div className="reserve-rail-empty"><Info size={15} /><span>{t('tactics_drag.empty')}</span></div> : reservePlayers.map(player => {
                 const targetKey = 'reserve:' + player.id;
                 const isSelected = swapTarget?.type === 'RESERVE' && String(swapTarget.player.id) === String(player.id);
+                const fitness = getPlayerFitness(player);
+                const fitnessMeta = formatFitnessMeta(fitness);
                 return <div key={player.id} className={'bench-player-row reserve-token roster-token ' + (isSelected ? 'active-selected ' : '') + (drag?.over === targetKey ? 'lineup-drop-target' : '')}
                   data-lineup-target={targetKey} data-dragging={drag?.source === targetKey || undefined}
                   {...dragEvents({ type: 'RESERVE', playerId: String(player.id) }, player.name || '')}
-                  role="button" tabIndex={0} aria-label={player.name} aria-describedby="tactics-keyboard-help"
+                  role="button" tabIndex={0} aria-label={`${player.name}${fitnessMeta}`} title={`${player.name}${fitnessMeta}`} aria-describedby="tactics-keyboard-help"
                   onKeyDown={event => keyboardSelect(event, () => handleReserveClick(player))} onClick={() => inspectPlayer(player)}>
                   <div className="bench-drag-avatar" data-drag-handle><PlayerAvatar name={player.name} position={getPlayerPos(player)} photoUrl={player.photo_url} />
+                    <PlayerFitnessRing fitness={fitness} />
                     <span className="roster-ovr-badge">{getPlayerOvr(player)}</span>
                     <PlayerAvailabilityBadges player={rosterById.get(String(player.id)) || player} compact onInspect={() => inspectPlayer(player)} />
                   </div>

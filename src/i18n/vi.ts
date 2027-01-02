@@ -454,6 +454,8 @@ export const vi: Translations = {
   'tactics.drag_hint': 'Kéo thả cầu thủ vào vị trí trên sân để đổi chỗ.',
   'tactics.chemistry': 'Độ ăn ý',
   'tactics.fitness': 'Thể lực',
+  'tactics.fit_secondary': 'Trái vị trí nhẹ',
+  'tactics.fit_out': 'Sai vị trí nặng',
   'facilities.title': 'Cơ Sở Vật Chất & Hạ Tầng CLB',
   'facilities.total': 'Hệ thống cơ sở vật chất',
   'facilities.items': 'hạng mục',

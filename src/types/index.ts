@@ -208,6 +208,7 @@ export interface Player {
     logo_url?: string;
   } | null;
   player_positions?: PlayerPosition[];
+  position_ovr_map?: Record<string, number>;
   position?: {
     code: string;
     name: string;

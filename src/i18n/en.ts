@@ -454,6 +454,8 @@ export const en: Translations = {
   'tactics.drag_hint': 'Drag and drop players on the pitch to reposition.',
   'tactics.chemistry': 'Team Chemistry',
   'tactics.fitness': 'Fitness',
+  'tactics.fit_secondary': 'Out of natural position',
+  'tactics.fit_out': 'Severely out of position',
   'facilities.title': 'Club Facilities & Infrastructure',
   'facilities.total': 'Club infrastructure',
   'facilities.items': 'facilities',
