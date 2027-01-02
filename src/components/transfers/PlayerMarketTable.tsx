@@ -17,6 +17,7 @@ interface PlayerMarketTableProps {
   players: Player[];
   loading: boolean;
   currentClubId: string;
+  transferWindowClosed?: boolean;
   search: string;
   statusFilter: 'ALL' | 'FREE' | 'LOAN' | 'TRANSFER';
   positionFilter: string;
@@ -39,6 +40,7 @@ export const PlayerMarketTable: React.FC<PlayerMarketTableProps> = ({
   players,
   loading,
   currentClubId,
+  transferWindowClosed = false,
   search,
   statusFilter,
   positionFilter,
@@ -334,8 +336,17 @@ export const PlayerMarketTable: React.FC<PlayerMarketTableProps> = ({
                       ) : (
                         <button
                           className="btn btn-sm btn-primary"
-                          style={{ margin: '0 auto', minWidth: '76px' }}
-                          onClick={() => onOpenOfferModal(p)}
+                          disabled={transferWindowClosed}
+                          title={transferWindowClosed ? t('transfers.window_closed_short', 'Thị trường chuyển nhượng đang đóng cửa (Mở vào Day 1–2 và Day 18–19)') : undefined}
+                          style={{
+                            margin: '0 auto',
+                            minWidth: '76px',
+                            opacity: transferWindowClosed ? 0.45 : 1,
+                            cursor: transferWindowClosed ? 'not-allowed' : 'pointer',
+                          }}
+                          onClick={() => {
+                            if (!transferWindowClosed) onOpenOfferModal(p);
+                          }}
                         >
                           {t('bids.inquiry_buy')}
                         </button>

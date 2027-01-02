@@ -2,7 +2,8 @@ import { useTranslation } from '../i18n';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { transfersApi, StaffMarketItem, FilterOptionsResponse } from '../services/transfers.service';
-import { Player } from '../types';
+import { gameWorldApi } from '../services/gameWorld.service';
+import { Player, TimelineData } from '../types';
 import { ShoppingCart, Users } from 'lucide-react';
 
 import { PlayerMarketTable } from './transfers/PlayerMarketTable';
@@ -11,27 +12,50 @@ import { PlayerDetailModal } from './player';
 import { StaffDetailModal } from './staff';
 import { PlayerSkillFilterModal, SkillFilterValues } from './transfers/PlayerSkillFilterModal';
 import { StaffFilterModal, StaffFilterValues } from './transfers/StaffFilterModal';
+import { TransferWindowClosedNotice } from './common/TransferWindowClosedNotice';
 
 interface TransfersViewProps {
   currentClubId: string;
   cashBalance: number;
+  timeline?: TimelineData | null;
   onRefreshFinance: () => void;
 }
 
 export const TransfersView: React.FC<TransfersViewProps> = ({
   currentClubId,
   cashBalance,
+  timeline,
   onRefreshFinance,
 }) => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const isStaffMarket = searchParams.get('tab') === 'staff';
+  const [freshTimeline, setFreshTimeline] = useState<TimelineData | null>(timeline ?? null);
+
+  useEffect(() => {
+    if (timeline) setFreshTimeline(timeline);
+  }, [timeline]);
+
+  useEffect(() => {
+    let active = true;
+    gameWorldApi.getTimeline('1')
+      .then((tl) => {
+        if (active && tl) setFreshTimeline(tl);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isStaffMarket]);
+
+  const activeTimeline = freshTimeline ?? timeline ?? null;
+  const isTransferWindowOpen = activeTimeline?.season
+    ? Boolean(activeTimeline.season.is_transfer_window_open)
+    : null;
+  const currentSeasonDay = activeTimeline?.season?.current_day ?? null;
 
   // Player Market States
   const [marketPlayers, setMarketPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
-  const [submittedSearch, setSubmittedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'FREE' | 'LOAN' | 'TRANSFER'>('ALL');
   const [positionFilter, setPositionFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -66,7 +90,6 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   const [staffAttributeFilters, setStaffAttributeFilters] = useState<Record<string, number>>({});
   const [isStaffFilterModalOpen, setIsStaffFilterModalOpen] = useState(false);
   const [staffSearch, setStaffSearch] = useState('');
-  const [submittedStaffSearch, setSubmittedStaffSearch] = useState('');
   const [staffPage, setStaffPage] = useState(1);
   const [staffTotalPages, setStaffTotalPages] = useState(1);
   const [staffTotalItems, setStaffTotalItems] = useState(0);
@@ -133,13 +156,13 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   useEffect(() => {
     if (isStaffMarket) {
       loadStaff();
-    } else {
+    } else if (isTransferWindowOpen === true) {
       loadMarket();
     }
   }, [
     isStaffMarket,
+    isTransferWindowOpen,
     page,
-    submittedSearch,
     statusFilter,
     positionFilter,
     minAge,
@@ -152,7 +175,6 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     styleId,
     attributeFilters,
     staffPage,
-    submittedStaffSearch,
     staffRoleFilter,
     staffLicenseFilter,
     staffTacticalStyleFilter,
@@ -169,7 +191,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     try {
       setLoading(true);
       const data: any = await transfersApi.getMarket({
-        search: submittedSearch || undefined,
+        search: search || undefined,
         status: statusFilter,
         position: positionFilter || undefined,
         minAge,
@@ -200,7 +222,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     try {
       setStaffLoading(true);
       const data: any = await transfersApi.getStaffMarket({
-        search: submittedStaffSearch || undefined,
+        search: staffSearch || undefined,
         role: staffRoleFilter || undefined,
         license: staffLicenseFilter || undefined,
         tacticalStyle: staffTacticalStyleFilter || undefined,
@@ -228,14 +250,14 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmittedSearch(search.trim());
     setPage(1);
+    loadMarket();
   };
 
   const handleStaffSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmittedStaffSearch(staffSearch.trim());
     setStaffPage(1);
+    loadStaff();
   };
 
   const handleApplySkillFilters = (values: SkillFilterValues) => {
@@ -361,6 +383,8 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
           onOpenOfferModal={handleOpenStaffOffer}
           onOpenHireModal={handleOpenStaffOffer}
         />
+      ) : isTransferWindowOpen === false ? (
+        <TransferWindowClosedNotice seasonDay={currentSeasonDay} />
       ) : (
         <PlayerMarketTable
           players={marketPlayers}

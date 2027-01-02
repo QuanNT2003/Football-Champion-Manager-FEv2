@@ -12,6 +12,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Player, PlayerDetailData } from '../../types';
+import { TransferWindowClosedNotice } from '../common/TransferWindowClosedNotice';
 
 const MAX_OFFER_VALUE = Number.MAX_SAFE_INTEGER;
 const clampOfferValue = (value: number) => Math.min(MAX_OFFER_VALUE, Math.max(0, value));
@@ -43,6 +44,8 @@ interface Props {
   existingOffer: any;
   isLoan: boolean;
   isFreeAgent: boolean;
+  isTransferWindowOpen?: boolean | null;
+  seasonDay?: number | null;
   setIsLoan: (val: boolean) => void;
   offerAmount: number;
   setOfferAmount: (val: number) => void;
@@ -70,6 +73,8 @@ export const PlayerOfferTab: React.FC<Props> = ({
   existingOffer,
   isLoan,
   isFreeAgent,
+  isTransferWindowOpen,
+  seasonDay,
   setIsLoan,
   offerAmount,
   setOfferAmount,
@@ -85,6 +90,10 @@ export const PlayerOfferTab: React.FC<Props> = ({
   cancellingOffer,
 }) => {
   const { t } = useTranslation();
+
+  if (isTransferWindowOpen === false) {
+    return <TransferWindowClosedNotice seasonDay={seasonDay} compact />;
+  }
 
   const askingPrice = Number(
     detail?.status?.asking_price ??

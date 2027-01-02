@@ -19,6 +19,7 @@ import { formatSquadLimitError } from '../../utils/squadLimits';
 import { notifyGameToast } from '../../utils/gameToast';
 import { playersApi } from '../../services/players.service';
 import { transfersApi } from '../../services/transfers.service';
+import { gameWorldApi } from '../../services/gameWorld.service';
 import {
   X,
   ChevronLeft,
@@ -103,41 +104,28 @@ export const PlayerDetailModal: React.FC<Props> = ({
     }
   };
 
+  const resolvedClubId =
+    detail?.club?.id ||
+    player.club_id ||
+    (player as any).current_club_id ||
+    (player as any).currentClub?.id ||
+    (player as any).club?.id ||
+    null;
+
   // Kiểm tra cầu thủ có thuộc CLB của người dùng không (ưu tiên cờ is_own_club từ BE nếu đã fetch detail)
   const isOwnClub = detail?.is_own_club !== undefined
     ? Boolean(detail.is_own_club)
-    : Boolean(
-        currentClubId && (
-          String(player.club_id) === String(currentClubId) ||
-          String((player as any).currentClub?.id) === String(currentClubId) ||
-          String((player as any).club?.id) === String(currentClubId) ||
-          (detail?.club?.id ? String(detail.club.id) === String(currentClubId) : false)
-        )
-      );
+    : Boolean(currentClubId && resolvedClubId && String(resolvedClubId) === String(currentClubId));
 
   const canViewConfidential = isOwnClub || Boolean(detail?.can_view_confidential);
 
-  // Kiểm tra cầu thủ có đang trong diện chuyển nhượng (bán / mượn / tự do) không
-  const isTransferListed = Boolean(
-    (player as any).is_transfer_listed ||
-    player.player_status?.is_transfer_listed ||
-    detail?.status?.is_transfer_listed
-  );
+  // Kiểm tra cầu thủ có phải cầu thủ tự do không (khi đã fetch detail, lấy detail.club làm nguồn sự thật duy nhất)
+  const isFreeAgent = detail !== null
+    ? !detail.club
+    : Boolean((player as any).is_free_agent || !resolvedClubId);
 
-  const isLoanListed = Boolean(
-    (player as any).is_loan_listed ||
-    player.player_status?.is_loan_listed ||
-    detail?.status?.is_loan_listed
-  );
-
-  const isFreeAgent = Boolean(
-    (player as any).is_free_agent ||
-    (!player.club_id && !(player as any).currentClub?.id && !(player as any).club?.id) ||
-    (detail !== null && !detail.club)
-  );
-
-  // Chỉ hiển thị tab Offer khi: Cầu thủ KHÔNG thuộc CLB của mình VÀ đang trong diện chuyển nhượng
-  const isEligibleForOffer = !isOwnClub && (isTransferListed || isLoanListed || isFreeAgent);
+  // Hiển thị tab Offer cho mọi cầu thủ không thuộc CLB của mình (cầu thủ tự do hoặc cầu thủ CLB khác)
+  const isEligibleForOffer = !isOwnClub;
 
   const [activeTab, setActiveTab] = useState<NonNullable<Props['initialTab']>>(() => {
     if (initialTab === 'traits') return 'skills';
@@ -156,6 +144,23 @@ export const PlayerDetailModal: React.FC<Props> = ({
     }
     return initialTab || 'skills';
   });
+
+  const [transferWindowOpen, setTransferWindowOpen] = useState<boolean | null>(null);
+  const [timelineSeasonDay, setTimelineSeasonDay] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isEligibleForOffer || activeTab !== 'offer') return;
+    let active = true;
+    gameWorldApi.getTimeline('1')
+      .then((tl) => {
+        if (active && tl?.season) {
+          setTransferWindowOpen(Boolean(tl.season.is_transfer_window_open));
+          setTimelineSeasonDay(tl.season.current_day ?? null);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isEligibleForOffer, activeTab, player.id]);
 
   useEffect(() => {
     if (initialTab === 'offer') {
@@ -381,7 +386,7 @@ export const PlayerDetailModal: React.FC<Props> = ({
       }
     }
     const targetPlayerId = (player as any).playerId || player.id;
-    const targetClubId = (player as any).currentClub?.id || player.club_id || (player as any).club?.id;
+    const targetClubId = resolvedClubId;
     if (!isLoan && minAcceptableWage && proposedWage < minAcceptableWage) {
       setOfferError(
         t('player_offer.wage_too_low', {
@@ -1067,6 +1072,8 @@ export const PlayerDetailModal: React.FC<Props> = ({
                       isLoan={isLoan}
                       setIsLoan={setIsLoan}
                       isFreeAgent={isFreeAgent}
+                      isTransferWindowOpen={transferWindowOpen}
+                      seasonDay={timelineSeasonDay}
                       offerAmount={isFreeAgent ? 0 : offerAmount}
                       setOfferAmount={setOfferAmount}
                       proposedWage={proposedWage}
