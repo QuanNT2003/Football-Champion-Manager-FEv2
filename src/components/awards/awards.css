@@ -1,0 +1,481 @@
+.awards-page {
+  padding: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.awards-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.awards-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.awards-header-title h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--game-ink);
+}
+
+.awards-header-title p {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--game-muted);
+}
+
+.awards-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--game-rail, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--game-line);
+}
+
+.awards-select-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.awards-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--game-muted);
+}
+
+.awards-select {
+  min-width: 260px;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--game-line);
+  background: var(--game-input, var(--game-raised));
+  color: var(--game-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.awards-select:focus {
+  outline: none;
+  border-color: var(--game-accent);
+}
+
+.awards-section-card {
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: var(--game-rail, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--game-line);
+}
+
+.awards-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.awards-section-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--game-ink);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.awards-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+/* Top 3 Showcase */
+.awards-top3-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 768px) {
+  .awards-top3-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.awards-podium-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--game-line);
+  background: var(--game-raised, rgba(255, 255, 255, 0.04));
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.awards-podium-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--game-accent);
+}
+
+.awards-podium-card.rank-1 {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.03));
+}
+
+.awards-podium-card.rank-2 {
+  border-color: rgba(148, 163, 184, 0.5);
+  background: linear-gradient(135deg, rgba(148, 163, 184, 0.12), rgba(148, 163, 184, 0.02));
+}
+
+.awards-podium-card.rank-3 {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(217, 119, 6, 0.02));
+}
+
+.awards-rank-medal {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.awards-rank-medal.rank-1 { background: #f59e0b; color: #111; }
+.awards-rank-medal.rank-2 { background: #94a3b8; color: #111; }
+.awards-rank-medal.rank-3 { background: #b45309; color: #fff; }
+
+.awards-avatar {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--game-line);
+  background: var(--game-input, #1e293b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--game-ink);
+  overflow: hidden;
+}
+
+.awards-avatar-lg { width: 52px; height: 52px; font-size: 0.95rem; }
+.awards-avatar-sm { width: 32px; height: 32px; font-size: 0.72rem; }
+
+.awards-podium-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.awards-player-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--game-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.awards-club-name {
+  font-size: 0.76rem;
+  color: var(--game-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.awards-stat-pill {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--game-accent);
+}
+
+/* History Table */
+.awards-table-wrap {
+  overflow-x: auto;
+}
+
+.awards-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.awards-history-table th {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--game-muted);
+  border-bottom: 1px solid var(--game-line);
+}
+
+.awards-history-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--game-line);
+  vertical-align: middle;
+}
+
+.awards-season-cell {
+  font-weight: 800;
+  color: var(--game-ink);
+  white-space: nowrap;
+}
+
+.awards-player-cell-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  max-width: 240px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.awards-player-cell-btn:hover {
+  background: var(--game-raised, rgba(255, 255, 255, 0.06));
+  border-color: var(--game-line);
+}
+
+.awards-player-cell-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.awards-player-cell-name {
+  font-weight: 600;
+  color: var(--game-ink);
+  font-size: 0.83rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.awards-player-cell-sub {
+  font-size: 0.72rem;
+  color: var(--game-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* World XI Tactical Pitch (Sa bàn) */
+.world-xi-pitch {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  min-height: 480px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      #14532d 0%,
+      #14532d 10%,
+      #166534 10%,
+      #166534 20%
+    );
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
+}
+
+.world-xi-pitch-lines {
+  position: absolute;
+  inset: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.world-xi-pitch-halfline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.world-xi-pitch-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 110px;
+  height: 110px;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+}
+
+.world-xi-pitch-box-top {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 44%;
+  height: 16%;
+  transform: translateX(-50%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top: none;
+}
+
+.world-xi-pitch-box-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 44%;
+  height: 16%;
+  transform: translateX(-50%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-bottom: none;
+}
+
+.world-xi-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  width: 118px;
+  transition: transform 0.15s ease;
+}
+
+.world-xi-node:hover {
+  transform: translate(-50%, -54%) scale(1.04);
+  z-index: 5;
+}
+
+.world-xi-avatar-wrap {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2.5px solid #fbbf24;
+  background: #0f172a;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f8fafc;
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.world-xi-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.world-xi-pos-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #fbbf24;
+  color: #111827;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.world-xi-nameplate {
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-align: center;
+  backdrop-filter: blur(4px);
+}
+
+.world-xi-player-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.world-xi-player-sub {
+  font-size: 0.63rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.awards-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--game-muted);
+  font-size: 0.88rem;
+}
+
+.awards-season-select {
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--game-line);
+  background: var(--game-input, var(--game-raised));
+  color: var(--game-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+}

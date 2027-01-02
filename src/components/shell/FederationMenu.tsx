@@ -1,4 +1,4 @@
-import { Globe2, Trophy, Swords, ChevronRight } from 'lucide-react';
+import { Globe2, Trophy, Swords, Award, ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '../../i18n';
 import { CompetitionsMenuResponse } from '../../services/competitions.service';
@@ -33,6 +33,14 @@ export function FederationMenu({ menu, onSelect }: {
       Icon: Globe2,
       links: (menu?.international ?? []).map(item => ({ to: `/competitions/international?id=${item.id}`, name: item.name, context: item })),
     },
+    {
+      label: t('v2.awards', 'Giải thưởng'),
+      Icon: Award,
+      links: [
+        { to: '/competitions/awards?code=BALLON_DOR', name: t('awards.global_title', 'Giải Thưởng Toàn Cầu'), raw: true },
+        { to: '/competitions/awards?code=FIFPRO_WORLD_XI', name: t('awards.world_xi_title', 'Đội Hình Tiêu Biểu'), raw: true },
+      ],
+    },
   ];
 
   return (
@@ -43,10 +51,11 @@ export function FederationMenu({ menu, onSelect }: {
           {links.map(link => {
             const { to, name } = link;
             const active = to === location.pathname + location.search
-              || (to === '/competitions/league' && ['/standings', to].includes(location.pathname));
+              || (to === '/competitions/league' && ['/standings', to].includes(location.pathname))
+              || (to === '/competitions/awards?code=BALLON_DOR' && location.pathname === '/competitions/awards' && !location.search.includes('FIFPRO_WORLD_XI'));
             return (
               <Link key={to} to={to} onClick={onSelect} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
-                {comp(name, 'context' in link ? link.context : undefined)} <ChevronRight size={14} />
+                {'raw' in link && link.raw ? name : comp(name, 'context' in link ? link.context : undefined)} <ChevronRight size={14} />
               </Link>
             );
           })}

@@ -15,6 +15,7 @@ import { CompetitionFixturesTab } from './CompetitionFixturesTab';
 import { CompetitionHistoryTab } from './CompetitionHistoryTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
+import { CompetitionAwardsTab } from './CompetitionAwardsTab';
 import { CountrySelectModal } from './CountrySelectModal';
 
 export const KnockoutCupView: React.FC = () => {
@@ -31,7 +32,7 @@ export const KnockoutCupView: React.FC = () => {
   // Cup ID: 6 (Cup), 7 (Super Cup), 13 (Youth Cup)
   const cupId = searchParams.get('id') || '6';
 
-  const [activeTab, setActiveTab] = useState<'bracket' | 'fixtures' | 'history' | 'teams' | 'stats'>('bracket');
+  const [activeTab, setActiveTab] = useState<'bracket' | 'fixtures' | 'history' | 'teams' | 'stats' | 'awards'>('bracket');
   const [loading, setLoading] = useState<boolean>(true);
   const [countries, setCountries] = useState<CompetitionCountry[]>([]);
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
@@ -302,6 +303,23 @@ export const KnockoutCupView: React.FC = () => {
             >
               {t('standings.tab_history', 'Lịch Sử')}
             </button>
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'awards' ? 'var(--game-gold-strong)' : 'transparent',
+                color: activeTab === 'awards' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('awards')}
+            >
+              {t('awards.comp_tab', 'Giải thưởng')}
+            </button>
           </div>
         </div>
       </div>
@@ -336,6 +354,11 @@ export const KnockoutCupView: React.FC = () => {
         <TeamsListView
           teams={teams}
           currentClubId={currentClubId}
+        />
+      ) : activeTab === 'awards' ? (
+        <CompetitionAwardsTab
+          competitionId={cupId}
+          countryId={viewingCountryId}
         />
       ) : (
         <LeagueStatsView

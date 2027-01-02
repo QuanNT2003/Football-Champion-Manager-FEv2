@@ -31,6 +31,7 @@ const TrainingView = lazy(() => import('./components/TrainingView').then(module 
 const LeagueView = lazy(() => import('./components/standings/LeagueView').then(module => ({ default: module.LeagueView })));
 const KnockoutCupView = lazy(() => import('./components/standings/KnockoutCupView').then(module => ({ default: module.KnockoutCupView })));
 const GroupKnockoutView = lazy(() => import('./components/standings/GroupKnockoutView').then(module => ({ default: module.GroupKnockoutView })));
+const AwardsView = lazy(() => import('./components/awards/AwardsView').then(module => ({ default: module.AwardsView })));
 const TrophiesView = lazy(() => import('./components/trophies').then(module => ({ default: module.TrophiesView })));
 const ClubStaffView = lazy(() => import('./components/ClubStaffView').then(module => ({ default: module.ClubStaffView })));
 const ClubDetailView = lazy(() => import('./components/ClubDetailView').then(module => ({ default: module.ClubDetailView })));
@@ -412,6 +413,7 @@ export function App() {
         <Route path="/competitions/youth" element={<GroupKnockoutView />} />
         <Route path="/competitions/continental" element={<GroupKnockoutView />} />
         <Route path="/competitions/international" element={<GroupKnockoutView />} />
+        <Route path="/competitions/awards" element={<AwardsView />} />
         <Route path="/standings" element={<LeagueView />} />
         <Route
           path="/trophies"

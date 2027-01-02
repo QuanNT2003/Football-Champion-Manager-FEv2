@@ -17,6 +17,7 @@ import { CompetitionHistoryTab } from './CompetitionHistoryTab';
 import { ConfederationRankingTab } from './ConfederationRankingTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
+import { CompetitionAwardsTab } from './CompetitionAwardsTab';
 import { CountrySelectModal } from './CountrySelectModal';
 
 export const GroupKnockoutView: React.FC = () => {
@@ -36,7 +37,7 @@ export const GroupKnockoutView: React.FC = () => {
   const queryCompId = searchParams.get('id');
   const compId = queryCompId || (isYouth ? '13' : '8');
 
-  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'fixtures' | 'history' | 'ranking' | 'teams' | 'stats'>('groups');
+  const [activeTab, setActiveTab] = useState<'groups' | 'bracket' | 'fixtures' | 'history' | 'ranking' | 'teams' | 'stats' | 'awards'>('groups');
   const [loading, setLoading] = useState<boolean>(true);
   const [countries, setCountries] = useState<CompetitionCountry[]>([]);
   const [currentComp, setCurrentComp] = useState<Competition | null>(null);
@@ -404,6 +405,23 @@ export const GroupKnockoutView: React.FC = () => {
             >
               {t('standings.tab_history', 'Lịch Sử')}
             </button>
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'awards' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'awards' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('awards')}
+            >
+              {t('awards.comp_tab', 'Giải thưởng')}
+            </button>
           </div>
         </div>
       </div>
@@ -597,6 +615,11 @@ export const GroupKnockoutView: React.FC = () => {
         <TeamsListView
           teams={teams}
           currentClubId={currentClubId}
+        />
+      ) : activeTab === 'awards' ? (
+        <CompetitionAwardsTab
+          competitionId={currentComp?.id || compId}
+          countryId={viewingCountryId}
         />
       ) : (
         <LeagueStatsView

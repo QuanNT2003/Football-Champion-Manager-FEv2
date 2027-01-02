@@ -24,6 +24,7 @@ import { LeagueTransfersTab } from './LeagueTransfersTab';
 import { LeagueManagersTab } from './LeagueManagersTab';
 import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
+import { CompetitionAwardsTab } from './CompetitionAwardsTab';
 import { CountrySelectModal } from './CountrySelectModal';
 
 export const LeagueView: React.FC = () => {
@@ -45,7 +46,7 @@ export const LeagueView: React.FC = () => {
   const [currentTier, setCurrentTier] = useState<number>(queryTier ? Number(queryTier) : 1);
 
   // Active Main Tab
-  const [activeTab, setActiveTab] = useState<'table' | 'fixtures' | 'teams' | 'stats' | 'history' | 'transfers' | 'managers'>('table');
+  const [activeTab, setActiveTab] = useState<'table' | 'fixtures' | 'teams' | 'stats' | 'history' | 'transfers' | 'managers' | 'awards'>('table');
 
   // Selected Group (for multi-group tiers like Tier 2, 3, 4)
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -463,6 +464,23 @@ export const LeagueView: React.FC = () => {
             >
               {t('standings.tab_managers', 'HLV Trưởng')}
             </button>
+            <button
+              type="button"
+              style={{
+                borderRadius: '8px',
+                padding: '7px 14px',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeTab === 'awards' ? 'var(--game-green-strong)' : 'transparent',
+                color: activeTab === 'awards' ? 'var(--game-on-color)' : 'var(--game-muted)',
+                transition: 'all 0.2s',
+              }}
+              onClick={() => setActiveTab('awards')}
+            >
+              {t('awards.comp_tab', 'Giải thưởng')}
+            </button>
           </div>
         </div>
 
@@ -711,6 +729,11 @@ export const LeagueView: React.FC = () => {
         <TeamsListView
           teams={teams}
           currentClubId={currentClubId}
+        />
+      ) : activeTab === 'awards' && currentComp ? (
+        <CompetitionAwardsTab
+          competitionId={currentComp.id}
+          countryId={viewingCountryId}
         />
       ) : (
         <LeagueStatsView
