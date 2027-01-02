@@ -2,6 +2,7 @@ import React from 'react';
 import { Club } from '../../types';
 import { Trophy, Medal, Award, Crown } from 'lucide-react';
 import { useTranslation } from '../../i18n';
+import { getFacepackUrl } from '../../utils/image';
 
 interface TrophyHeroBannerProps {
   club: Club | null;
@@ -33,8 +34,8 @@ export const TrophyHeroBanner: React.FC<TrophyHeroBannerProps> = ({
     <section className="trophy-hero-banner">
       <div className="trophy-hero-left">
         <div className="trophy-crest-wrapper">
-          {club?.logo_url && !club.logo_url.includes('default_logo') ? (
-            <img src={club.logo_url} alt={club.name} className="trophy-crest-img" />
+          {getFacepackUrl(club?.logo_url) ? (
+            <img src={getFacepackUrl(club?.logo_url)} alt={club?.name || ''} className="trophy-crest-img" />
           ) : (
             <div className="trophy-crest-fallback">
               <span className="crest-initials">{getInitials(club?.name)}</span>

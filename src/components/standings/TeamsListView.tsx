@@ -1,5 +1,6 @@
 import { useTranslation } from '../../i18n';
 import React from 'react';
+import { getFacepackUrl } from '../../utils/image';
 
 interface TeamItem {
   id: string | number;
@@ -51,8 +52,8 @@ export const TeamsListView: React.FC<TeamsListViewProps> = ({ teams, currentClub
                   fontSize: '1.3rem',
                 }}
               >
-                {team.logo_url ? (
-                  <img src={team.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                {getFacepackUrl(team.logo_url) ? (
+                  <img src={getFacepackUrl(team.logo_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 ) : (
                   '⚽'
                 )}

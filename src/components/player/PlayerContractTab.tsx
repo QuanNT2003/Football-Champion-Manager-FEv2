@@ -23,6 +23,7 @@ import { useTranslation } from '../../i18n';
 import { Player, PlayerDetailData } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { playersApi } from '../../services/players.service';
+import { getFacepackUrl } from '../../utils/image';
 import { ConfirmModal } from '../common/ConfirmModal';
 
 export interface PlayerContractTabProps {
@@ -398,7 +399,7 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
                 {contract.is_loan_contract ? t('contract.borrowing_club_label', 'CLB Mượn:') : t('contract.club_label', 'Câu Lạc Bộ:')}
               </span>
               <span style={{ fontWeight: 700, color: 'var(--game-ink)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                {clubLogo && <img src={clubLogo} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
+                {getFacepackUrl(clubLogo) && <img src={getFacepackUrl(clubLogo)} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
                 <span>{clubName}</span>
               </span>
             </div>
@@ -407,7 +408,7 @@ export const PlayerContractTab: React.FC<PlayerContractTabProps> = ({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--game-muted)' }}>{t('contract.parent_club_label', 'CLB Chủ Quản (Gốc):')}</span>
                 <span style={{ fontWeight: 700, color: 'var(--game-info)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  {contract.parent_club_logo && <img src={contract.parent_club_logo} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
+                  {getFacepackUrl(contract.parent_club_logo) && <img src={getFacepackUrl(contract.parent_club_logo)} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
                   <span>{contract.parent_club_name}</span>
                 </span>
               </div>

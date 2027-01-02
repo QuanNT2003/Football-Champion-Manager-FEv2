@@ -19,6 +19,7 @@ import { TeamsListView } from './TeamsListView';
 import { LeagueStatsView } from './LeagueStatsView';
 import { CompetitionAwardsTab } from './CompetitionAwardsTab';
 import { CountrySelectModal } from './CountrySelectModal';
+import { getFacepackUrl } from '../../utils/image';
 
 export const GroupKnockoutView: React.FC = () => {
   const currentClub = JSON.parse(localStorage.getItem('fc_club') || '{}');
@@ -535,8 +536,8 @@ export const GroupKnockoutView: React.FC = () => {
                               {idx + 1}
                             </td>
                             <td style={{ padding: '6px 4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              {st.club?.logo_url ? (
-                                <img src={st.club.logo_url} alt="" style={{ width: 16, height: 16, borderRadius: '50%' }} />
+                              {getFacepackUrl(st.club?.logo_url) ? (
+                                <img src={getFacepackUrl(st.club?.logo_url)} alt="" style={{ width: 16, height: 16, objectFit: 'contain' }} />
                               ) : (
                                 <span style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--game-line-strong)', display: 'inline-block' }} />
                               )}

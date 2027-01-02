@@ -16,6 +16,7 @@ import { useTranslation } from '../../i18n';
 import { StaffMarketItem, StaffDetailResponse } from '../../services/transfers.service';
 import { formatCurrency } from '../../utils/formatters';
 import { RoleBadge } from '../common/RoleBadge';
+import { getFacepackUrl } from '../../utils/image';
 
 export interface StaffContractTabProps {
   staff: StaffMarketItem;
@@ -165,7 +166,7 @@ export const StaffContractTab: React.FC<StaffContractTabProps> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.85rem', color: 'var(--game-muted)' }}>{t('contract.club_label', 'Câu Lạc Bộ:')}</span>
               <span style={{ fontWeight: 700, color: 'var(--game-ink)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                {clubLogo && <img src={clubLogo} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
+                {getFacepackUrl(clubLogo) && <img src={getFacepackUrl(clubLogo)} alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />}
                 <span>{clubName}</span>
               </span>
             </div>

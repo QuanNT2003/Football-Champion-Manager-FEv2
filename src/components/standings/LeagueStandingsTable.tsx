@@ -2,6 +2,7 @@ import { useTranslation } from '../../i18n';
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Crown, Trophy } from 'lucide-react';
+import { getFacepackUrl } from '../../utils/image';
 import {
   StandingItem,
   StandingsQualificationActionType,
@@ -356,9 +357,9 @@ export const LeagueStandingsTable: React.FC<LeagueStandingsTableProps> = ({
                             flexShrink: 0,
                           }}
                         >
-                          {row.club?.logo_url ? (
+                          {getFacepackUrl(row.club?.logo_url) ? (
                             <img
-                              src={row.club.logo_url}
+                              src={getFacepackUrl(row.club?.logo_url)}
                               alt=""
                               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                             />

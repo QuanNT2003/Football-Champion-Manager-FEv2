@@ -11,6 +11,7 @@ import { useTranslation } from '../../i18n';
 import { formatFinanceCash } from '../../utils/financeMoney';
 import { StaffAvatar } from '../common/StaffAvatar';
 import { StaffDetailModal } from '../staff/StaffDetailModal';
+import { getFacepackUrl } from '../../utils/image';
 
 function toStaffModalItem(ev: CompetitionManagerEvent): StaffMarketItem | null {
   if (!ev.staff) return null;
@@ -59,12 +60,13 @@ function buildPageNumbers(current: number, total: number): Array<number | 'ellip
 
 const ClubBadge: React.FC<{ logoUrl?: string | null }> = ({ logoUrl }) => {
   const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [logoUrl]);
+  const resolvedLogoUrl = getFacepackUrl(logoUrl);
+  useEffect(() => setBroken(false), [resolvedLogoUrl]);
 
-  if (logoUrl && !broken) {
+  if (resolvedLogoUrl && !broken) {
     return (
       <img
-        src={logoUrl}
+        src={resolvedLogoUrl}
         alt=""
         onError={() => setBroken(true)}
         style={{ width: '22px', height: '22px', objectFit: 'contain', flexShrink: 0 }}

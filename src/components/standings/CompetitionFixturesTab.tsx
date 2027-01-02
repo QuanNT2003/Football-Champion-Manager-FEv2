@@ -5,6 +5,7 @@ import { competitionsApi } from '../../services/competitions.service';
 import { CompetitionFixturesResponse } from '../../types';
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
+import { getFacepackUrl } from '../../utils/image';
 
 interface CompetitionFixturesTabProps {
   competitionId: string;
@@ -382,8 +383,8 @@ export const CompetitionFixturesTab: React.FC<CompetitionFixturesTabProps> = ({
                       fontSize: '0.8rem',
                     }}
                   >
-                    {m.homeClub?.logo_url ? (
-                      <img src={m.homeClub.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    {getFacepackUrl(m.homeClub?.logo_url) ? (
+                      <img src={getFacepackUrl(m.homeClub?.logo_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     ) : (
                       '⚽'
                     )}
@@ -445,8 +446,8 @@ export const CompetitionFixturesTab: React.FC<CompetitionFixturesTabProps> = ({
                       fontSize: '0.8rem',
                     }}
                   >
-                    {m.awayClub?.logo_url ? (
-                      <img src={m.awayClub.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                    {getFacepackUrl(m.awayClub?.logo_url) ? (
+                      <img src={getFacepackUrl(m.awayClub?.logo_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                     ) : (
                       '⚽'
                     )}

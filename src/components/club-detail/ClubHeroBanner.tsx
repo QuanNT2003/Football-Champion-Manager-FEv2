@@ -13,6 +13,7 @@ import {
 import { Club } from '../../types';
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
+import { getFacepackUrl } from '../../utils/image';
 
 interface Props {
   club: Club;
@@ -21,6 +22,7 @@ interface Props {
 export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
   const { t } = useTranslation();
   const { comp, subTitle } = useTournamentLocale();
+  const resolvedLogoUrl = getFacepackUrl(club.logo_url);
 
   return (
     <section
@@ -57,7 +59,7 @@ export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
                 height: '84px',
                 borderRadius: '18px',
                 background:
-                  club.logo_url && !club.logo_url.includes('default_logo')
+                  resolvedLogoUrl
                     ? 'var(--game-surface)'
                     : 'linear-gradient(135deg, var(--game-green-strong) 0%, var(--game-green-deep) 100%)',
                 border: '2px solid var(--game-green-line)',
@@ -67,12 +69,12 @@ export const ClubHeroBanner: React.FC<Props> = ({ club }) => {
                 justifyContent: 'center',
                 flexShrink: 0,
                 boxShadow: '0 4px 14px rgba(16, 185, 129, 0.2)',
-                padding: club.logo_url && !club.logo_url.includes('default_logo') ? '8px' : '0',
+                padding: resolvedLogoUrl ? '8px' : '0',
               }}
             >
-              {club.logo_url && !club.logo_url.includes('default_logo') ? (
+              {resolvedLogoUrl ? (
                 <img
-                  src={club.logo_url}
+                  src={resolvedLogoUrl}
                   alt={club.name}
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />

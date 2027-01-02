@@ -7,11 +7,13 @@ export function getFacepackUrl(path?: string | null): string {
   const trimmed = path.trim();
   if (!trimmed) return '';
 
-  // Placeholder mặc định: trả về rỗng để component Avatar tự hiển thị fallback đẹp (gradient + chữ cái đầu)
+  // Placeholder mặc định: trả về rỗng để component Avatar/Logo tự hiển thị fallback đẹp
   if (
     trimmed === '/assets/staff/default.png' ||
     trimmed === '/assets/players/default.png' ||
+    trimmed === '/assets/clubs/default_logo.png' ||
     trimmed.endsWith('/default.png') ||
+    trimmed.includes('default_logo') ||
     trimmed === 'default.png'
   ) {
     return '';

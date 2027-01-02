@@ -13,6 +13,7 @@ import { PositionBadge } from '../common/PositionBadge';
 import { PlayerAvatar } from '../common/PlayerAvatar';
 import { PlayerDetailModal } from '../player/PlayerDetailModal';
 import { Player } from '../../types';
+import { getFacepackUrl } from '../../utils/image';
 
 function toPlayerModalItem(item: CompetitionTransferItem): Player | null {
   if (!item.player) return null;
@@ -140,9 +141,9 @@ export const LeagueTransfersTab: React.FC<LeagueTransfersTabProps> = ({
           fontSize: '0.84rem',
         }}
       >
-        {club.logo_url ? (
+        {getFacepackUrl(club.logo_url) ? (
           <img
-            src={club.logo_url}
+            src={getFacepackUrl(club.logo_url)}
             alt=""
             onError={(e) => {
               e.currentTarget.style.display = 'none';

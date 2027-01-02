@@ -11,6 +11,7 @@ import {
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
 import { formatFinanceCash } from '../../utils/financeMoney';
+import { getFacepackUrl } from '../../utils/image';
 
 interface CompetitionHistoryTabProps {
   competitionId: string;
@@ -84,8 +85,8 @@ export const CompetitionHistoryTab: React.FC<CompetitionHistoryTabProps> = ({
             fontSize: '0.82rem',
           }}
         >
-          {club.logo_url ? (
-            <img src={club.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          {getFacepackUrl(club.logo_url) ? (
+            <img src={getFacepackUrl(club.logo_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           ) : (
             '⚽'
           )}

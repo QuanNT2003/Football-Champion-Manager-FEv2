@@ -11,6 +11,7 @@ import {
 import { Club, ClubMatchItem } from '../../types';
 import { useTranslation } from '../../i18n';
 import { useTournamentLocale } from '../../utils/tournamentLocalization';
+import { getFacepackUrl } from '../../utils/image';
 
 interface Props {
   matches: ClubMatchItem[];
@@ -141,18 +142,18 @@ export const ClubMatchesTab: React.FC<Props> = ({
                         </span>
                         <div className="club-avatar-sm">
                           {m.is_home ? (
-                            club.logo_url ? (
+                            getFacepackUrl(club.logo_url) ? (
                               <img
-                                src={club.logo_url}
+                                src={getFacepackUrl(club.logo_url)}
                                 alt=""
                                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                               />
                             ) : (
                               '⭐'
                             )
-                          ) : m.opponent?.logo_url ? (
+                          ) : getFacepackUrl(m.opponent?.logo_url) ? (
                             <img
-                              src={m.opponent.logo_url}
+                              src={getFacepackUrl(m.opponent?.logo_url)}
                               alt=""
                               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                             />
@@ -179,18 +180,18 @@ export const ClubMatchesTab: React.FC<Props> = ({
                       <div className="fixture-team away">
                         <div className="club-avatar-sm">
                           {!m.is_home ? (
-                            club.logo_url ? (
+                            getFacepackUrl(club.logo_url) ? (
                               <img
-                                src={club.logo_url}
+                                src={getFacepackUrl(club.logo_url)}
                                 alt=""
                                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                               />
                             ) : (
                               '⭐'
                             )
-                          ) : m.opponent?.logo_url ? (
+                          ) : getFacepackUrl(m.opponent?.logo_url) ? (
                             <img
-                              src={m.opponent.logo_url}
+                              src={getFacepackUrl(m.opponent?.logo_url)}
                               alt=""
                               style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                             />
